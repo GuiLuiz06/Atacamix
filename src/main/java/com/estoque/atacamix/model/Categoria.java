@@ -1,3 +1,4 @@
+
 package com.estoque.atacamix.model;
 
 import jakarta.persistence.Column;
@@ -13,34 +14,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Entidade de cadastro (tabela "categorias").
-// Remoção é LÓGICA (soft delete): a linha continua no banco, só fica marcada como removida.
-// Assim o histórico de movimentações nunca perde a referência.
+// Remoção lógica: a linha continua no banco, apenas fica marcada como removida.
+// Assim, o histórico de movimentações nunca perde a referência.
 @Entity
 @Table(name = "categorias")
 public class Categoria {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // id gerado pelo banco
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "nome", nullable = false)
     private String nome;
 
-    // Datas usadas pela página de Histórico. Podem ser null em linhas gravadas antes desta versão.
+    // Data de criação da categoria.
     @Column(name = "criado_em")
     private LocalDateTime criadoEm;
 
-    // SOFT DELETE: null = categoria ativa; preenchido = removida (e quando). Coluna anulável,
-    // então o Hibernate (ddl-auto=update) a adiciona em um estoque.db que já tem linhas.
+    // Data de remoção lógica da categoria.
     @Column(name = "removido_em")
     private LocalDateTime removidoEm;
 
-    // Lado inverso da relação: o Hibernate carrega os produtos da categoria sozinho.
-    // Sem getter de propósito: não entra no JSON da API.
+    // Relacionamento com os produtos.
     @OneToMany(mappedBy = "categoria")
     private List<Produto> produtos = new ArrayList<>();
 
-    public Categoria() { // exigido pelo Hibernate
+    public Categoria() {
     }
 
     public Categoria(String nome) {
@@ -52,23 +51,22 @@ public class Categoria {
         produtos.add(produto);
     }
 
-    // Regra: categoria que ainda tem produtos ATIVOS não pode ser removida.
-    // Produtos já removidos (soft delete) não contam: ficam só no histórico.
+    // Verifica se existem produtos ativos na categoria.
     public boolean possuiProdutos() {
         return produtos.stream().anyMatch(p -> !p.isRemovido());
     }
 
-    // Soft delete: marca como removida em vez de apagar a linha.
+    // Remove logicamente a categoria.
     public void remover() {
         this.removidoEm = LocalDateTime.now();
     }
 
-    // Edição do nome (PUT /api/categorias/{id}).
+    // Atualiza o nome da categoria.
     public void atualizar(String nome) {
         this.nome = nome;
     }
 
-    // Usado ao limpar o histórico: sem data de cadastro, a linha deixa de gerar evento.
+    // Limpa a data de criação.
     public void esquecerCriacao() {
         this.criadoEm = null;
     }
@@ -81,7 +79,7 @@ public class Categoria {
         return nome;
     }
 
-    public boolean isRemovido() { // vira a propriedade "removido" no JSON
+    public boolean isRemovido() {
         return removidoEm != null;
     }
 

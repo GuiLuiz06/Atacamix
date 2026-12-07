@@ -1,3 +1,4 @@
+
 package com.estoque.atacamix.model;
 
 import jakarta.persistence.Column;
@@ -13,7 +14,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-// Entidade de fluxo: uma entrada ou saída de estoque (tabela "movimentacoes").
+// Entidade de fluxo: uma entrada ou saída de estoque.
 @Entity
 @Table(name = "movimentacoes")
 public class Movimentacao {
@@ -49,6 +50,7 @@ public class Movimentacao {
         this.tipo = tipo;
         this.quantidade = quantidade;
         this.data = LocalDateTime.now();
+
         produto.adicionarMovimentacao(this);
     }
 
