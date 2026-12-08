@@ -46,40 +46,41 @@ public class ProdutoService {
     @Transactional(readOnly = true)
     public List<Produto> listar() {
         return repository.listarAtivos();
+    }
 
-        // O filtro é feito pelo banco, na consulta do Repository.
-        @Transactional(readOnly = true)
-        public List<Produto> listarEstoqueBaixo() {
-            return repository.listarEstoqueBaixo();
+    // O filtro é feito pelo banco, na consulta do Repository.
+    @Transactional(readOnly = true)
+    public List<Produto> listarEstoqueBaixo() {
+        return repository.listarEstoqueBaixo();
+    }
+
+    @Transactional(readOnly = true)
+    public Produto buscarPorId(Long id) {
+
+        Produto produto = repository.buscarPorId(id);
+        if (produto == null || produto.isRemovido()) {
+            throw new RecursoNaoEncontradoException("Produto não encontrado.");
         }
+        return produto;
+    }
 
-        @Transactional(readOnly = true)
-        public Produto buscarPorId(Long id) {
+    @Transactional
+    public void remover(Long id) {
+        Produto produto = buscarPorId(id);
 
-            Produto produto = repository.buscarPorId(id);
-            if (produto == null || produto.isRemovido()) {
-                throw new RecursoNaoEncontradoException("Produto não encontrado.");
-            }
-            return produto;
+        produto.remover();
+        repository.atualizar(produto);
+    }
+
+    private void validarDados(String nome, double preco, int estoqueMinimo) {
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("O nome do produto é obrigatório.");
         }
-
-        @Transactional
-        public void remover(Long id) {
-            Produto produto = buscarPorId(id);
-
-            produto.remover();
-            repository.atualizar(produto);
+        if (preco <= 0) {
+            throw new IllegalArgumentException("O preço deve ser maior que zero.");
         }
-
-        private void validarDados(String nome, double preco, int estoqueMinimo) {
-            if (nome == null || nome.isBlank()) {
-                throw new IllegalArgumentException("O nome do produto é obrigatório.");
-            }
-            if (preco <= 0) {
-                throw new IllegalArgumentException("O preço deve ser maior que zero.");
-            }
-            if (estoqueMinimo < 0) {
-                throw new IllegalArgumentException("O estoque mínimo não pode ser negativo.");
-            }
+        if (estoqueMinimo < 0) {
+            throw new IllegalArgumentException("O estoque mínimo não pode ser negativo.");
         }
     }
+}
