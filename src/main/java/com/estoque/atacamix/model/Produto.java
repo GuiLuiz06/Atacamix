@@ -36,7 +36,7 @@ public class Produto {
     @Column(name = "estoque_minimo", nullable = false)
     private int estoqueMinimo;
 
-    // Data de criação do produto.
+    // Data de criação do produto
     @Column(name = "criado_em")
     private LocalDateTime criadoEm;
 
