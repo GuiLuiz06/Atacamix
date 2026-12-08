@@ -194,6 +194,21 @@ Há dois tipos de teste (JUnit 5):
 | `produtoRemovidoNaoEntraNaListaDeEstoqueBaixo` | integração | produto removido não aparece no filtro |
 | `historicoDeveRegistrarCadastrosMovimentacoesERemocoes` | integração | histórico com cadastros, entrada, saída e remoções; itens removidos continuam nele marcados como REMOVIDO |
 
+## 10.1. Execução dos testes
+*O projeto possui cinco classes de teste e a suíte completa contém 28 testes. Para executar todos os testes pelo Maven, abra um terminal na pasta do projeto e execute:
+```bash
+./mvnw test
+```
+
+```bash
+No Windows, use:
+bat
+mvnw.cmd test
+```
+
+* No IntelliJ IDEA, não execute somente a classe **AtacamixApplicationTests**, pois ela contém apenas o teste **contextLoads()**. Para executar a suíte completa, clique com o botão direito na pasta *src/test/java* e escolha Run **'Tests in java'**.
+* O resultado esperado é: 28 testes executados, 0 falhas e 0 erros.
+
 ---
 
 ## 11. Estrutura do projeto
