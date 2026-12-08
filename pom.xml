@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- Spring Boot -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -10,56 +13,71 @@
         <relativePath/>
     </parent>
 
+    <!-- Informações do projeto -->
     <groupId>com.estoque</groupId>
     <artifactId>controle-estoque-java</artifactId>
     <version>0.0.2-SNAPSHOT</version>
-    <name>controle-estoque-java</name>
-    <description>Sistema de Controlo de Estoque - API REST com SQLite e Hibernate (Unidade 2)</description>
 
+    <name>controle-estoque-java</name>
+    <description>Sistema de Controle de Estoque - API REST com SQLite e Hibernate</description>
+
+    <!-- Versão Java -->
     <properties>
         <java.version>21</java.version>
     </properties>
 
     <dependencies>
-        <!-- API REST: Controllers, JSON e servidor web embutido -->
+
+        <!-- API REST -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
-        <!-- Hibernate (provedor JPA) + injeção do EntityManager + transações -->
+        <!-- Hibernate -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-core</artifactId>
         </dependency>
 
-        <!-- Driver JDBC do SQLite (o arquivo estoque.db) -->
-        <dependency>
-            <groupId>org.xerial</groupId>
-            <artifactId>sqlite-jdbc</artifactId>
-            <version>3.50.3.0</version>
-        </dependency>
-
-        <!-- Dialeto do SQLite para o Hibernate (SQLiteDialect) -->
+        <!-- Dialeto SQLite -->
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-community-dialects</artifactId>
+            <version>${hibernate.version}</version>
         </dependency>
 
-        <!-- JUnit 5 + utilitários de teste do Spring Boot -->
+        <!-- Driver SQLite -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+        </dependency>
+
+        <!-- JDBC do Spring Boot -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- Testes -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
     </dependencies>
 
+    <!-- Build -->
     <build>
         <plugins>
+
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
         </plugins>
     </build>
+
 </project>

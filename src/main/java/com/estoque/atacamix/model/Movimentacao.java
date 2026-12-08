@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-// Entidade de fluxo: uma entrada ou saída de estoque.
+// Entidade de fluxo: uma entrada ou saída de estoque
 @Entity
 @Table(name = "movimentacoes")
 public class Movimentacao {

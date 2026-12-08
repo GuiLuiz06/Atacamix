@@ -27,7 +27,7 @@ public class Categoria {
     @Column(name = "nome", nullable = false)
     private String nome;
 
-    // Data de criação da categoria.
+    // Data de criação da categoria
     @Column(name = "criado_em")
     private LocalDateTime criadoEm;
 
