@@ -7,17 +7,17 @@ import java.util.List;
 // Contrato de acesso aos dados de Produto.
 public interface ProdutoRepository {
 
-    void salvar(Produto produto);           // INSERT; o id gerado pelo banco volta no próprio objeto
+    void salvar(Produto produto);
 
-    List<Produto> listar();                 // TODOS, inclusive os removidos (usado pelo Histórico)
+    List<Produto> listar();
 
-    List<Produto> listarAtivos();           // só os não removidos, ordenados por nome
+    List<Produto> listarAtivos();
 
-    List<Produto> listarEstoqueBaixo();     // consulta com filtro: ativos com estoque <= estoque mínimo
+    List<Produto> listarEstoqueBaixo();
 
-    Produto buscarPorId(Long id);           // null se não existir
+    Produto buscarPorId(Long id);
 
-    void atualizar(Produto produto);        // UPDATE (ex.: novo saldo de estoque)
+    void atualizar(Produto produto);
 
-    void remover(Long id);                  // DELETE físico (a remoção lógica é feita no Service via atualizar)
+    void remover(Long id);
 }

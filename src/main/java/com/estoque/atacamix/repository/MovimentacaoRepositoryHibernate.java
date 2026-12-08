@@ -12,11 +12,11 @@ import java.util.List;
 public class MovimentacaoRepositoryHibernate implements MovimentacaoRepository {
 
     @PersistenceContext
-    private EntityManager em; // injetado pelo Spring
+    private EntityManager em;
 
     @Override
     public void salvar(Movimentacao movimentacao) {
-        em.persist(movimentacao); // INSERT (id gerado pelo banco)
+        em.persist(movimentacao);
     }
 
     @Override
@@ -32,14 +32,14 @@ public class MovimentacaoRepositoryHibernate implements MovimentacaoRepository {
 
     @Override
     public void atualizar(Movimentacao movimentacao) {
-        em.merge(movimentacao); // UPDATE
+        em.merge(movimentacao);
     }
 
     @Override
     public void remover(Long id) {
         Movimentacao movimentacao = buscarPorId(id);
         if (movimentacao != null) {
-            em.remove(movimentacao); // DELETE
+            em.remove(movimentacao);
         }
     }
 }

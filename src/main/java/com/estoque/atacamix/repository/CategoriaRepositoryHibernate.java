@@ -12,11 +12,11 @@ import java.util.List;
 public class CategoriaRepositoryHibernate implements CategoriaRepository {
 
     @PersistenceContext
-    private EntityManager em; // injetado pelo Spring
+    private EntityManager em;
 
     @Override
     public void salvar(Categoria categoria) {
-        em.persist(categoria); // INSERT (id gerado pelo banco)
+        em.persist(categoria);
     }
 
     @Override
@@ -37,14 +37,14 @@ public class CategoriaRepositoryHibernate implements CategoriaRepository {
 
     @Override
     public void atualizar(Categoria categoria) {
-        em.merge(categoria); // UPDATE
+        em.merge(categoria);
     }
 
     @Override
     public void remover(Long id) {
         Categoria categoria = buscarPorId(id);
         if (categoria != null) {
-            em.remove(categoria); // DELETE
+            em.remove(categoria);
         }
     }
 }

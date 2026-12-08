@@ -7,14 +7,14 @@ import java.util.List;
 // Contrato de acesso aos dados de Movimentacao (entidade de fluxo).
 public interface MovimentacaoRepository {
 
-    void salvar(Movimentacao movimentacao); // INSERT; o id gerado pelo banco volta no próprio objeto
+    void salvar(Movimentacao movimentacao);
 
-    List<Movimentacao> listar();            // da mais recente para a mais antiga
+    List<Movimentacao> listar();
 
-    Movimentacao buscarPorId(Long id);      // null se não existir
+    Movimentacao buscarPorId(Long id);
 
     void atualizar(Movimentacao movimentacao);
 
-    void remover(Long id);                  // usado apenas ao limpar o histórico
+    void remover(Long id);
 }
 

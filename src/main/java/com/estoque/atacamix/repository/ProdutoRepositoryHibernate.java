@@ -12,11 +12,11 @@ import java.util.List;
 public class ProdutoRepositoryHibernate implements ProdutoRepository {
 
     @PersistenceContext
-    private EntityManager em; // injetado pelo Spring
+    private EntityManager em;
 
     @Override
     public void salvar(Produto produto) {
-        em.persist(produto); // INSERT (id gerado pelo banco)
+        em.persist(produto);
     }
 
     @Override
@@ -45,14 +45,14 @@ public class ProdutoRepositoryHibernate implements ProdutoRepository {
 
     @Override
     public void atualizar(Produto produto) {
-        em.merge(produto); // UPDATE
+        em.merge(produto);
     }
 
     @Override
     public void remover(Long id) {
         Produto produto = buscarPorId(id);
         if (produto != null) {
-            em.remove(produto); // DELETE
+            em.remove(produto);
         }
     }
 }
