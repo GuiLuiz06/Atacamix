@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Atacamix Estoque</title>
+    <link rel="icon" href="assets/logo.png" type="image/jpeg">
+    <link rel="preconnect" href="https://fonts.googleapis.com" >
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ---------- Paleta: verde esmeralda corporativo + laranja/âmbar vibrante ---------- */
+        :root{
+            --verde-escuro:#064e3b;   /* cabeçalho, títulos de tabela */
+            --verde:#047857;          /* ação principal (contraste 5,5:1 com branco) */
+            --verde-claro:#a7f3d0;
+            --verde-fundo:#d1fae5;
+            --ambar:#f59e0b;          /* destaque */
+            --laranja:#ea580c;        /* destaque vibrante */
+            --laranja-escuro:#c2410c; /* texto de atenção (contraste 5,2:1 com branco) */
+            --ambar-fundo:#fef3c7;
+            --fundo:#f1f7f4;
+            --borda:#d3e3db;
+            --borda-campo:#bcd0c6;
+            accent-color:var(--verde);
+        }
+        *{box-sizing:border-box}
+        body{margin:0;font:.9375rem system-ui,Arial,sans-serif;background:var(--fundo);color:#10231c}
+        header{background:var(--verde-escuro);border-bottom:4px solid var(--ambar);color:#fff;padding:18px 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+        h1{margin:0;font-size:1.375rem}h2{margin:0 0 10px;font-size:1.0625rem}
+        h2:focus{outline:none}
+        .card h2{padding-left:10px;border-left:4px solid var(--ambar)}
+        main{max-width:1000px;margin:20px auto;padding:0 16px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+        .card{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:16px;margin-bottom:16px}
+        input,select,button{width:100%;padding:9px;margin:4px 0;border:1px solid var(--borda-campo);border-radius:6px;font:inherit}
+        input:focus,select:focus{border-color:var(--verde)}
+        button{background:var(--verde);color:#fff;border:0;font-weight:600;cursor:pointer}
+        button:disabled{opacity:.6}
+        button:hover{filter:brightness(.92)}
+        button[aria-disabled="true"]{opacity:.75;cursor:progress;filter:none}
+        .sec{background:#fff;color:var(--verde-escuro);border:1px solid var(--verde)}
+        .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+        th,td{text-align:left;padding:8px;border-bottom:1px solid #e5ede9;white-space:nowrap}
+        th{color:var(--verde-escuro);border-bottom:2px solid var(--verde-claro)}
+        .low{color:var(--laranja-escuro);font-weight:600}
+        td button{width:auto;padding:6px 12px;background:#dc2626}
+        :focus-visible{outline:3px solid #d97706;outline-offset:2px}
+
+        /* ---------- Chave "Reduzir movimento" (WCAG 2.3.3) ---------- */
+        .mov-toggle{display:flex;align-items:center;gap:8px;font-size:0.875rem;margin:0;font-weight:400;cursor:pointer}
+        .mov-toggle input{width:auto;margin:0}
+
+        /* ---------- Avisos: regiões sempre presentes no DOM (leitor de tela, WCAG 4.1.3) ---------- */
+        .avisos{margin-bottom:16px}
+        #status:not(:empty),#alerta:not(:empty){display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:6px;margin-bottom:8px}
+        #status.ok{background:var(--verde-fundo);color:#065f46}
+        #status.warn{background:var(--ambar-fundo);color:#92400e;border-left:4px solid var(--ambar)}
+        #alerta{background:#fee2e2;color:#991b1b}
+        .ic{flex:none;font-weight:700}
+        .tx{flex:1}
+        .acoes-aviso{display:flex;gap:8px;flex:none}
+        .acoes-aviso button{width:auto;margin:0;padding:6px 12px}
+
+        /* ---------- Campos: rótulo, dica e validação ---------- */
+        label{display:block;font-weight:600;font-size:0.8125rem;margin-top:8px}
+        input[aria-invalid="true"],select[aria-invalid="true"]{border-color:#dc2626;border-width:2px}
+        .ajuda{display:block;min-height:1.2em;font-size:0.78125rem;color:#4b5563;margin:2px 0 2px}
+        .ajuda.erro{color:#b91c1c}
+        .ajuda.erro::before{content:"! ";font-weight:700}
+        .ajuda.certo{color:#065f46}
+
+        /* ---------- Andamento: indicador no botão ---------- */
+        .spin{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;
+            border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%}
+        .sec .spin,.acoes .sec .spin{border-color:rgba(6,78,59,.25);border-top-color:var(--verde-escuro)}
+
+        /* ---------- Linha recém-criada ---------- */
+        tr.novo td{background:var(--ambar-fundo)}
+
+        /* ---------- Modal de confirmação ---------- */
+        dialog{border:0;border-radius:12px;padding:0;width:min(440px,calc(100% - 32px));color:inherit;
+            box-shadow:0 20px 50px rgba(15,23,42,.35)}
+        dialog::backdrop{background:rgba(15,23,42,.55)}
+        .dlg-corpo{padding:22px 22px 18px}
+        .dlg-topo{display:flex;gap:12px;align-items:flex-start}
+        .dlg-icone{flex:none;width:40px;height:40px;border-radius:50%;background:#fee2e2;color:#b91c1c;
+            display:grid;place-items:center;font-size:1.25rem;font-weight:700}
+        .dlg-corpo h2{margin:0 0 6px;font-size:1.125rem}
+        .dlg-corpo p{margin:0 0 6px;color:#374151;line-height:1.45}
+        .dlg-aviso{font-size:0.8125rem;color:#6b7280}
+        .acoes{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+        .acoes button{width:auto;min-width:110px;padding:10px 16px;margin:0}
+        .acoes .perigo{background:#dc2626}
+
+        /* ---------- Movimento: só anima se a pessoa não pediu redução ---------- */
+        /* data-movimento="normal" é definido pelo script: ausência de preferência do sistema e chave desligada. */
+        html[data-movimento="normal"] .spin{animation:girar .8s linear infinite}
+        html[data-movimento="normal"] dialog[open]{animation:surgir .15s ease-out}
+        html[data-movimento="normal"] tr.novo td{animation:destaque 2.5s ease-out}
+        @keyframes girar{to{transform:rotate(360deg)}}
+        @keyframes surgir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+        @keyframes destaque{from{background:var(--dest-de,#fbbf24)}to{background:var(--dest-para,#fef3c7)}}
+
+        /* ---------- Visual v2 ---------- */
+        :root{--tinta:#10231c;--suave:#5b6f66;--borda:#dde8e2;--fundo:#f3f6f4}
+        [hidden]{display:none!important}
+        body{font-family:"Figtree",system-ui,Arial,sans-serif;background:var(--fundo);color:var(--tinta)}
+        header{position:sticky;top:0;z-index:5;padding:12px 28px;gap:16px}
+        .marca{display:flex;align-items:center;gap:14px}
+        .marca img{height:48px;width:auto;border-radius:8px;background:#fff;padding:4px}
+        .marca h1{font-size:1.25rem;letter-spacing:-.01em}
+        .marca span{display:block;font-size:0.78125rem;color:var(--verde-claro)}
+        .abas{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:4px;border-radius:12px}
+        .aba{width:auto;margin:0;padding:8px 16px;background:transparent;color:#d1fae5;border-radius:9px}
+        .aba:hover{filter:none;background:rgba(255,255,255,.12)}
+        .aba[aria-selected="true"]{background:#fff;color:var(--verde-escuro)}
+        header .mov-toggle{color:#d1fae5}
+        main{max-width:1120px;margin:24px auto 48px}
+        .card{border-radius:14px;padding:20px}
+        .card h2{border-left:0;padding-left:0;font-size:1rem;margin-bottom:14px}
+        .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+        .kpi{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:16px 18px}
+        .kpi span{color:var(--suave);font-size:0.8125rem}
+        .kpi b{display:block;font-size:1.75rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+        .kpi.alerta-kpi{background:var(--ambar-fundo);border-color:#f3d37a}
+        .kpi.alerta-kpi b{color:var(--laranja-escuro)}
+        .dois{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px;align-items:start}
+        @media(max-width:860px){.dois{grid-template-columns:1fr}header{position:static}}
+        .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+        .barra>*{flex:1 1 170px}
+        .barra label{margin:0}
+        .barra .sec{flex:0 0 auto;width:auto;padding:9px 16px;margin:4px 0}
+        input,select{background:#fff}
+        th{font-size:0.78125rem;font-weight:600;color:var(--suave);border-bottom:1px solid var(--borda)}
+        td{padding:11px 8px}
+        tbody tr:hover td{background:#f7faf8}
+        tr.low{color:inherit;font-weight:inherit}
+        .num{text-align:right;font-variant-numeric:tabular-nums}
+        th.num{text-align:right}
+        .tag{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:99px;font-size:0.78125rem;font-weight:600}
+        .t-ok,.ent{background:var(--verde-fundo);color:#065f46}
+        .t-baixo{background:var(--ambar-fundo);color:#92400e}
+        .t-zero{background:#fee2e2;color:#991b1b}
+        .sai{background:#ffedd5;color:var(--laranja-escuro)}
+        td .tag{margin-left:0}
+        td .tag.tag-item{margin-left:8px}
+        .cad{background:#e0f2fe;color:#075985}
+        td button{background:transparent;color:#b91c1c;border:1px solid #fecaca}
+        td button:hover{background:#fee2e2;filter:none}
+        .resumo{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--suave);font-size:0.84375rem;margin-bottom:10px}
+        .resumo b{color:var(--tinta);font-size:0.9375rem}
+        .acoes-linha{white-space:nowrap}
+        .acoes-linha button+button{margin-left:6px}
+        td button.sec{color:var(--verde-escuro);border-color:var(--verde)}
+        td button.sec:hover{background:var(--verde-fundo)}
+        #dlgEd .dlg-corpo input,#dlgEd .dlg-corpo select{margin-bottom:2px}
+
+        .rodape{margin:24px 0 0;text-align:center;font-size:0.8125rem;color:var(--suave)}
+
+        /* ---------- Responsividade v3 (evita rolagem lateral e "pulos" de tela) ---------- */
+        html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+        body{overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+        img{max-width:100%}
+        .kpis>*,.dois>*,.grid>*{min-width:0}
+        .grid{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+        .kpis{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+        .kpi b{font-size:clamp(1.25rem,6vw,1.75rem);overflow-wrap:anywhere}
+        .wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+        dialog{max-height:calc(100dvh - 32px);overflow:auto}
+        .tx{min-width:0;overflow-wrap:anywhere}
+
+        /* Avisos viram um aviso flutuante no rodapé: aparecer/sumir não empurra mais o conteúdo */
+        .avisos{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;
+            max-width:620px;margin:0 auto;pointer-events:none}
+        .avisos>*{pointer-events:auto}
+        #status:not(:empty),#alerta:not(:empty){box-shadow:0 8px 24px rgba(15,23,42,.2);flex-wrap:wrap}
+        #status.ok:not(:empty){border:1px solid #6ee7b7}
+        #alerta:not(:empty){border:1px solid #fca5a5}
+        main{padding-bottom:96px}
+
+        /* Botão de limpar histórico */
+        #h-limpar{color:#b91c1c;border-color:#fecaca}
+        #h-limpar:hover{background:#fee2e2;filter:none}
+
+        @media(max-width:860px){
+            header{padding:10px 16px}
+            .marca,.abas,header .mov-toggle{flex:1 1 100%}
+            .aba{flex:1;padding:10px 6px;text-align:center}
+            input,select,button{font-size:1rem}
+            .barra>*{flex:1 1 100%}
+            .barra .sec{flex:1 1 100%}
+        }
+        @media(max-width:480px){
+            main{margin:16px auto 0;padding:0 12px 96px}
+            .card{padding:16px}
+            .marca img{height:40px}
+            .marca h1{font-size:1.125rem}
+            th,td{padding:8px 6px}
+            td{font-size:0.875rem}
+            .acoes{flex-direction:column-reverse}
+            .acoes button{width:100%}
+            .acoes-aviso{flex:1 1 100%}
+            .acoes-aviso button{flex:1}
+        }
+        /* ---------- Visual v4: início, acesso e acabamento ---------- */
+        .obrig{color:#b91c1c;font-weight:700}
+        .sub{margin:-6px 0 12px;font-size:0.84375rem;color:var(--suave);line-height:1.45}
+        .vazio{margin:0;padding:14px 4px;color:var(--suave)}
+        button.link{width:auto;display:inline;margin:0;padding:0;background:none;border:0;color:var(--verde);text-decoration:underline;font-weight:600}
+        button.link:hover{filter:none;color:var(--verde-escuro)}
+        header{box-shadow:0 2px 12px rgba(6,78,59,.25)}
+        .usuario{display:flex;align-items:center;gap:10px;color:#d1fae5;font-size:0.875rem}
+        .usuario button{width:auto;margin:0;padding:6px 14px;border-color:rgba(255,255,255,.5);background:transparent;color:#fff}
+        .usuario button:hover{background:rgba(255,255,255,.14);filter:none}
+        .card,.kpi{box-shadow:0 1px 2px rgba(16,35,28,.05),0 6px 18px -10px rgba(16,35,28,.18)}
+        .card{border-radius:16px}
+        input,select{border-radius:10px;padding:10px 12px}
+        button{border-radius:10px}
+        .aba[aria-selected="true"]{box-shadow:0 2px 8px rgba(0,0,0,.18)}
+
+        .hero{background:linear-gradient(120deg,var(--verde-escuro),var(--verde));color:#fff;border-radius:18px;padding:22px 24px;margin-bottom:16px;border-bottom:4px solid var(--ambar)}
+        .hero h2{margin:0 0 4px;font-size:clamp(1.25rem,4vw,1.625rem);padding:0;border:0}
+        .hero p{margin:0;color:#d1fae5}
+        .dois-ini{grid-template-columns:1fr 1fr}
+        @media(max-width:860px){.dois-ini{grid-template-columns:1fr}}
+
+        .repor{list-style:none;margin:0;padding:0}
+        .repor li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--borda)}
+        .repor li:last-child{border-bottom:0}
+        .repor li>div{flex:1 1 140px;min-width:0}
+        .repor b{display:block;overflow-wrap:anywhere}
+        .repor span:not(.tag){font-size:0.8125rem;color:var(--suave)}
+        .repor .tag{margin:0}
+        .repor button{width:auto;margin:0;padding:6px 12px;font-size:0.84375rem}
+
+        .passos{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:p}
+        .passo{display:block;width:100%;text-align:left;margin:0;padding:12px 14px 12px 52px;position:relative;background:#fff;color:var(--tinta);border:1px solid var(--borda);font-weight:400}
+        .passo::before{counter-increment:p;content:counter(p);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--verde-fundo);color:var(--verde-escuro);display:grid;place-items:center;font-weight:700;font-size:0.875rem}
+        .passo b{display:block;color:var(--verde-escuro)}
+        .passo span{font-size:0.8125rem;color:var(--suave)}
+        .passo:hover{border-color:var(--verde);background:#f7faf8;filter:none}
+
+        #auth{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;overflow:auto;
+            background:linear-gradient(135deg,var(--verde-escuro),var(--verde))}
+        .auth-card{background:#fff;border-radius:18px;padding:26px 24px;width:min(400px,100%);box-shadow:0 24px 60px rgba(0,0,0,.3);border-bottom:4px solid var(--ambar)}
+        .auth-card img{height:52px;width:auto;border-radius:8px;margin-bottom:10px}
+        .auth-card h2{margin:0 0 6px;font-size:1.3125rem}
+        .auth-card .sub{margin:0 0 8px}
+        .auth-card>button[type="submit"]{margin-top:10px;padding:11px}
+        .auth-troca{text-align:center;margin:14px 0 6px;font-size:0.875rem}
+
+        /* ---------- Tamanho do texto (ajuste do usuário) ---------- */
+        html{font-size:calc(100% * var(--escala, 1))}
+        :root{--sup:#fff;--campo:#fff}
+
+        /* ---------- Cabeçalho: logo-botão e botão do menu ---------- */
+        .logo-btn{width:auto;margin:0;padding:0;background:none;border:0;border-radius:10px;line-height:0;cursor:pointer;flex:none}
+        .logo-btn:hover{filter:none}.logo-btn:hover img{box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+        .marca img{transition:box-shadow .15s}
+        .menu-btn{width:auto;margin:0;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px}
+        .menu-btn:hover{background:rgba(255,255,255,.2);filter:none}
+        .menu-nome{font-weight:600;max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .avatar{flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--ambar);color:#3b2400;display:grid;place-items:center;font-weight:700;font-size:.8125rem}
+        .avatar.grande{width:3.2rem;height:3.2rem;font-size:1.1rem}
+        @media(max-width:860px){.marca{flex:1 1 0;min-width:0}.menu-btn{order:2}.abas{order:3}}
+        @media(max-width:480px){.menu-nome{display:none}.menu-btn{padding:5px}}
+
+        /* ---------- Acesso: logo centralizada no card ---------- */
+        .auth-card img{display:block;margin:0 auto 12px}
+
+        /* ---------- Menu lateral ---------- */
+        #lateral{inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(440px,100%);max-width:100%;border-radius:18px 0 0 18px;
+            padding:0;overflow:hidden;background:var(--sup);color:var(--tinta)}
+        #lateral[open]{display:flex;flex-direction:column}
+        html[data-movimento="normal"] #lateral[open]{animation:lateral .2s ease-out}
+        @keyframes lateral{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}
+        .lat-topo{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--borda)}
+        .lat-quem{flex:1;min-width:0}.lat-quem b{display:block;overflow-wrap:anywhere}.lat-quem span{font-size:.8125rem;color:var(--suave)}
+        .lat-topo .sec{width:2.4rem;height:2.4rem;padding:0;margin:0;flex:none;border-radius:50%;font-size:1rem}
+        .lat-corpo{flex:1;overflow:auto;padding:16px 18px 24px}
+        .lat-corpo h3{margin:0 0 4px;font-size:1.125rem}.lat-corpo h3:focus{outline:none}
+        .lat-corpo h4{margin:20px 0 4px;font-size:1rem}
+        .lat-corpo .sub{margin:0 0 12px}
+        .lat-rodape{padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--borda)}
+        .lat-rodape button{margin:0}
+        #sair{background:transparent;color:#b91c1c;border:1px solid #fecaca}
+        #sair:hover{background:#fee2e2;filter:none}
+        .lat-lista{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+        .lat-item{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:14px;text-align:left;background:var(--sup);color:var(--tinta);border:1px solid var(--borda);font-weight:400}
+        .lat-item:hover{border-color:var(--verde);filter:none}
+        .lat-item svg{flex:none;width:1.5rem;height:1.5rem;color:var(--verde)}
+        .lat-item b{display:block}.lat-item span{font-size:.8125rem;color:var(--suave)}
+        .voltar{width:auto;margin:0 0 12px;padding:6px 14px}
+        .perfil-id{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
+        .perfil-id small{color:var(--suave)}
+        .bloco-form .ajuda{min-height:1.4em}
+        button.pri{margin-top:10px}
+
+        /* campos de opção (configurações) */
+        fieldset{border:0;margin:14px 0 0;padding:0;min-width:0}
+        legend{font-weight:600;font-size:.8125rem;padding:0;margin-bottom:6px}
+        .opcoes{display:flex;flex-wrap:wrap;gap:8px}
+        .op{position:relative;margin:0;display:block;font-weight:600;font-size:.875rem}
+        .op input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+        .op span{display:block;padding:8px 14px;border:1px solid var(--borda-campo);border-radius:999px;cursor:pointer;background:var(--sup)}
+        .op input:checked+span{background:var(--verde);border-color:var(--verde);color:#fff}
+        .op input:focus-visible+span{outline:3px solid #d97706;outline-offset:2px}
+        .chave{display:flex;gap:12px;align-items:flex-start;margin:14px 0 0;font-weight:400}
+        .chave input{width:1.25rem;height:1.25rem;margin:.15rem 0 0;padding:0;flex:none}
+        .chave b{display:block;font-weight:600;font-size:.875rem}.chave small{color:var(--suave);font-size:.8125rem}
+        .cfg-msg{min-height:1.4em;margin-top:12px}
+
+        /* ajuda */
+        #ajuda-lista{display:grid;gap:8px;margin-top:12px}
+        #ajuda-lista details{border:1px solid var(--borda);border-radius:12px;background:var(--sup)}
+        #ajuda-lista summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style-position:inside}
+        #ajuda-lista details[open] summary{border-bottom:1px solid var(--borda)}
+        #ajuda-lista .resp{padding:10px 14px 14px;font-size:.9rem;line-height:1.5}
+        #ajuda-lista .resp p{margin:0 0 8px}#ajuda-lista .resp ul,#ajuda-lista .resp ol{margin:0 0 8px;padding-left:1.2rem}
+        .grupo-ajuda{margin:14px 0 0;font-size:.8125rem;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.04em}
+
+        /* ---------- Densidade das tabelas ---------- */
+        html[data-densidade="compacta"] td{padding:5px 8px}
+        html[data-densidade="confortavel"] td{padding:17px 10px}
+        html[data-densidade="confortavel"] .repor li{padding:16px 0}
+
+        /* ---------- Fonte de fácil leitura ---------- */
+        html[data-leitura="facil"] body{font-family:Verdana,"Trebuchet MS",system-ui,sans-serif;letter-spacing:.02em;word-spacing:.1em;line-height:1.6}
+
+        /* ---------- Alto contraste ---------- */
+        html[data-contraste="alto"]{--tinta:#000;--suave:#1c2a23;--borda:#1c2a23;--borda-campo:#000}
+        html[data-contraste="alto"] .card,html[data-contraste="alto"] .kpi,html[data-contraste="alto"] .passo,html[data-contraste="alto"] .lat-item,
+        html[data-contraste="alto"] #ajuda-lista details{border:2px solid #000;box-shadow:none}
+        html[data-contraste="alto"] input,html[data-contraste="alto"] select{border:2px solid #000}
+        html[data-contraste="alto"] .ajuda,html[data-contraste="alto"] .sub{color:#000}
+        html[data-contraste="alto"] .tag{border:1px solid currentColor}
+        html[data-contraste="alto"] :focus-visible{outline:4px solid #000;box-shadow:0 0 0 7px #fff}
+        html[data-contraste="alto"] button.link{color:#00391f}
+        html[data-contraste="alto"][data-visual="escuro"]{--tinta:#fff;--suave:#e8f0ec;--borda:#e8f0ec;--borda-campo:#fff}
+        html[data-contraste="alto"][data-visual="escuro"] .card,html[data-contraste="alto"][data-visual="escuro"] .kpi,
+        html[data-contraste="alto"][data-visual="escuro"] .passo,html[data-contraste="alto"][data-visual="escuro"] .lat-item,
+        html[data-contraste="alto"][data-visual="escuro"] #ajuda-lista details,html[data-contraste="alto"][data-visual="escuro"] input,
+        html[data-contraste="alto"][data-visual="escuro"] select{border-color:#fff}
+        html[data-contraste="alto"][data-visual="escuro"] .ajuda,html[data-contraste="alto"][data-visual="escuro"] .sub{color:#fff}
+        html[data-contraste="alto"][data-visual="escuro"] :focus-visible{outline-color:#fff;box-shadow:0 0 0 7px #000}
+
+        /* ---------- Modo noturno ---------- */
+        html[data-visual="escuro"]{color-scheme:dark;--sup:#15211b;--campo:#0f1914;--fundo:#0c1511;--tinta:#e7f1ec;--suave:#a8bdb2;
+            --borda:#2b3d34;--borda-campo:#46604f;--verde-fundo:#0f3d2e;--ambar-fundo:#3f2f0c;--dest-de:#8a6410;--dest-para:#3f2f0c;accent-color:#34d399}
+        html[data-visual="escuro"] header{background:#053b2d}
+        html[data-visual="escuro"] .card,html[data-visual="escuro"] .kpi,html[data-visual="escuro"] .auth-card,
+        html[data-visual="escuro"] .passo,html[data-visual="escuro"] dialog{background:var(--sup);color:var(--tinta)}
+        html[data-visual="escuro"] input,html[data-visual="escuro"] select{background:var(--campo);color:var(--tinta)}
+        html[data-visual="escuro"] ::placeholder{color:#7f968a}
+        html[data-visual="escuro"] .sec{background:transparent;color:#6ee7b7;border-color:#34d399}
+        html[data-visual="escuro"] td button.sec{color:#6ee7b7;border-color:#34d399}
+        html[data-visual="escuro"] td button.sec:hover,html[data-visual="escuro"] .sec:hover{background:var(--verde-fundo)}
+        html[data-visual="escuro"] .aba[aria-selected="true"]{background:#fff;color:var(--verde-escuro)}
+        html[data-visual="escuro"] th{border-bottom-color:var(--borda)}
+        html[data-visual="escuro"] th,html[data-visual="escuro"] td{border-bottom-color:#25362d}
+        html[data-visual="escuro"] tbody tr:hover td{background:#1c2b23}
+        html[data-visual="escuro"] tr.novo td{background:var(--ambar-fundo)}
+        html[data-visual="escuro"] .kpi.alerta-kpi{border-color:#7a5b12}
+        html[data-visual="escuro"] .kpi.alerta-kpi b{color:#fbbf24}
+        html[data-visual="escuro"] .t-ok,html[data-visual="escuro"] .ent{background:#0f3d2e;color:#86efac}
+        html[data-visual="escuro"] .t-baixo{background:#4a350a;color:#fcd34d}
+        html[data-visual="escuro"] .t-zero{background:#4c1d1d;color:#fecaca}
+        html[data-visual="escuro"] .sai{background:#4a2a0f;color:#fdba74}
+        html[data-visual="escuro"] .cad{background:#0c3350;color:#7dd3fc}
+        html[data-visual="escuro"] #status.ok{color:#a7f3d0;border-color:#1f7a5a}
+        html[data-visual="escuro"] #status.warn{color:#fde68a}
+        html[data-visual="escuro"] #alerta{background:#4c1d1d;color:#fecaca;border-color:#7f2d2d}
+        html[data-visual="escuro"] .ajuda{color:var(--suave)}
+        html[data-visual="escuro"] .ajuda.erro,html[data-visual="escuro"] .obrig{color:#fca5a5}
+        html[data-visual="escuro"] .ajuda.certo{color:#6ee7b7}
+        html[data-visual="escuro"] input[aria-invalid="true"],html[data-visual="escuro"] select[aria-invalid="true"]{border-color:#f87171}
+        html[data-visual="escuro"] td button:not(.sec),html[data-visual="escuro"] #h-limpar,html[data-visual="escuro"] #sair{color:#fca5a5;border-color:#7f2d2d;background:transparent}
+        html[data-visual="escuro"] td button:not(.sec):hover,html[data-visual="escuro"] #h-limpar:hover,html[data-visual="escuro"] #sair:hover{background:#4c1d1d}
+        html[data-visual="escuro"] .dlg-corpo p{color:#cbd9d1}
+        html[data-visual="escuro"] .dlg-aviso{color:var(--suave)}
+        html[data-visual="escuro"] .dlg-icone{background:#4c1d1d;color:#fca5a5}
+        html[data-visual="escuro"] .passo:hover{background:#1b2c23}
+        html[data-visual="escuro"] .passo b,html[data-visual="escuro"] button.link{color:#6ee7b7}
+        html[data-visual="escuro"] .passo::before{background:#0f3d2e;color:#6ee7b7}
+        html[data-visual="escuro"] .lat-item svg{color:#34d399}
+        html[data-visual="escuro"] .op input:checked+span{background:#047857}
+        html[data-visual="escuro"] .card,html[data-visual="escuro"] .kpi{box-shadow:none}
+
+        /* ---------- Ajustes para telas estreitas e texto grande ---------- */
+        @media(max-width:860px){.abas{flex-wrap:wrap}.aba{flex:1 1 auto}}
+        @media(max-width:480px){.marca span{display:none}}
+
+    </style>
+    <script>
+        "use strict";
+        /* Preferências de uso e acessibilidade (por navegador).
+           Aplica os ajustes como atributos no <html> assim que o script carrega, antes de a tela ser desenhada,
+           para evitar "piscar" entre claro e escuro. Fica salvo em localStorage ("atacamix-config:v1"). */
+        const Config = (() => {
+            const CHAVE = "atacamix-config:v1";
+            const PADRAO = {tema: "auto", fonte: 100, contraste: false, leitura: false, movimento: false,
+                densidade: "padrao", aba: "inicio", avisos: "padrao"};
+            const OPCOES = {
+                tema: ["auto", "claro", "escuro"], fonte: [90, 100, 115, 130],
+                densidade: ["compacta", "padrao", "confortavel"],
+                aba: ["inicio", "estoque", "cadastros", "historico"], avisos: ["padrao", "longo", "manual"]
+            };
+            const mqEscuro = matchMedia("(prefers-color-scheme: dark)");
+            const mqMov = matchMedia("(prefers-reduced-motion: reduce)");
+
+            function limpar(s) {                       // aceita só valores conhecidos; o resto volta ao padrão
+                const o = {...PADRAO};
+                for (const k of Object.keys(OPCOES)) {
+                    const v = k === "fonte" ? Number(s[k]) : s[k];
+                    if (OPCOES[k].includes(v)) o[k] = v;
+                }
+                for (const k of ["contraste", "leitura", "movimento"]) o[k] = !!s[k];
+                return o;
+            }
+            let cfg = {...PADRAO};
+            try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && typeof s === "object") cfg = limpar(s); } catch { /* usa o padrão */ }
+
+            function aplicar() {
+                const r = document.documentElement;
+                r.dataset.visual = cfg.tema === "escuro" || (cfg.tema === "auto" && mqEscuro.matches) ? "escuro" : "claro";
+                r.style.setProperty("--escala", cfg.fonte / 100);
+                r.dataset.contraste = cfg.contraste ? "alto" : "normal";
+                r.dataset.leitura = cfg.leitura ? "facil" : "normal";
+                r.dataset.densidade = cfg.densidade;
+                r.dataset.movimento = cfg.movimento || mqMov.matches ? "reduzido" : "normal";
+            }
+            const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch { /* vale só nesta visita */ } };
+            mqEscuro.addEventListener("change", aplicar);
+            mqMov.addEventListener("change", aplicar);
+            aplicar();
+
+            return {
+                get: () => ({...cfg}),
+                set(parcial) { cfg = limpar({...cfg, ...parcial}); salvar(); aplicar(); },
+                reset() { cfg = {...PADRAO}; salvar(); aplicar(); },
+                sistemaReduzMovimento: () => mqMov.matches
+            };
+        })();
+    </script>
+</head>
+<body>
+<header>
+    <div class="marca">
+        <button type="button" class="logo-btn" id="logo-inicio" aria-label="Ir para a tela inicial" title="Ir para o Início"><img src="assets/AtacaMix.jpeg" alt="" onerror="this.parentElement.hidden=true"></button>
+        <div><h1>Atacamix Estoque</h1><span>Produtos, categorias e movimentações</span></div>
+    </div>
+    <nav class="abas" role="tablist" aria-label="Seções do sistema"><button type="button" role="tab" class="aba" id="t-inicio" data-aba="inicio" aria-controls="aba-inicio">Início</button><button type="button" role="tab" class="aba" id="t-estoque" data-aba="estoque" aria-controls="aba-estoque">Estoque</button><button type="button" role="tab" class="aba" id="t-cadastros" data-aba="cadastros" aria-controls="aba-cadastros">Cadastros</button><button type="button" role="tab" class="aba" id="t-historico" data-aba="historico" aria-controls="aba-historico">Histórico</button></nav>
+    <button type="button" class="menu-btn" id="abrir-menu" aria-haspopup="dialog" aria-label="Abrir menu do usuário"><span class="avatar" id="menu-avatar" aria-hidden="true">?</span><span class="menu-nome" id="usuario-nome"></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+<main>
+    <div class="avisos">
+        <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div id="alerta" role="alert" aria-atomic="true"></div>
+    </div>
+
+    <section id="aba-inicio" role="tabpanel" aria-labelledby="t-inicio">
+        <div class="hero">
+            <h2 id="ini-ola" tabindex="-1">Olá!</h2>
+            <p>Resumo do seu estoque e atalhos para as tarefas mais comuns.</p>
+        </div>
+        <div class="kpis">
+            <div class="kpi"><span>Produtos</span><b id="k-prod">0</b></div>
+            <div class="kpi"><span>Categorias</span><b id="k-cat">0</b></div>
+            <div class="kpi alerta-kpi"><span>Com estoque baixo</span><b id="k-baixo">0</b></div>
+            <div class="kpi"><span>Valor em estoque</span><b id="k-valor">R$ 0,00</b></div>
+        </div>
+        <div class="dois dois-ini">
+            <div class="card"><h2>Precisa de reposição</h2>
+                <p class="sub">Produtos sem estoque ou no mínimo.</p>
+                <div id="ini-repor"><p class="vazio">Carregando…</p></div></div>
+            <div class="card"><h2>Por onde começar</h2>
+                <p class="sub">Siga a ordem se for seu primeiro acesso.</p>
+                <ol class="passos">
+                    <li><button type="button" class="passo" data-ir="cadastros"><b>Crie uma categoria</b><span>Em Cadastros. Ela é usada ao cadastrar produtos.</span></button></li>
+                    <li><button type="button" class="passo" data-ir="cadastros"><b>Cadastre um produto</b><span>Informe nome, preço, estoque mínimo e categoria.</span></button></li>
+                    <li><button type="button" class="passo" data-ir="estoque"><b>Registre uma entrada</b><span>O estoque só muda por entradas e saídas.</span></button></li>
+                </ol></div>
+        </div>
+    </section>
+
+    <section id="aba-estoque" role="tabpanel" aria-labelledby="t-estoque" hidden>
+        <div class="dois">
+            <form class="card" id="mov" novalidate><h2>Movimentar estoque</h2>
+                <p class="sub">Registre a entrada ou a saída de unidades. Campos com <span class="obrig" aria-hidden="true">*</span> são obrigatórios.</p>
+                <label for="mov-tipo">Tipo de movimentação</label>
+                <select id="mov-tipo" name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
+
+                <label for="prods">Produto <span class="obrig" aria-hidden="true">*</span></label>
+                <select id="prods" name="produtoId" data-valida aria-describedby="prods-ajuda"></select>
+                <small class="ajuda" id="prods-ajuda"></small>
+
+                <label for="mov-qtd">Quantidade <span class="obrig" aria-hidden="true">*</span></label>
+                <input id="mov-qtd" name="quantidade" type="number" step="1" placeholder="Ex.: 10" data-valida aria-describedby="mov-qtd-ajuda">
+                <small class="ajuda" id="mov-qtd-ajuda" data-dica="Número inteiro, 1 ou mais."></small>
+                <button type="submit" id="mov-btn">Registrar entrada</button></form>
+            <div class="card"><h2 id="h-tp" tabindex="-1">Produtos em estoque</h2>
+                <p class="sub">Produtos sem estoque e com estoque baixo aparecem primeiro. Para editar ou remover, use a aba <button type="button" class="link" data-ir="cadastros">Cadastros</button>.</p>
+                <div class="barra"><div><label for="busca">Buscar produto</label><input id="busca" type="search" placeholder="Nome ou categoria" autocomplete="off"></div></div>
+                <div class="wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Estoque</th><th>Mín.</th></tr></thead><tbody id="tp"><tr><td colspan="6">Carregando produtos…</td></tr></tbody></table></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="aba-cadastros" role="tabpanel" aria-labelledby="t-cadastros" hidden>
+        <div class="grid"><form class="card" id="cat" novalidate><h2>Nova categoria</h2>
+            <p class="sub">Crie a categoria primeiro: ela aparece na lista ao cadastrar produtos.</p>
+            <label for="cat-nome">Nome da categoria <span class="obrig" aria-hidden="true">*</span></label>
+            <input id="cat-nome" name="nome" placeholder="Ex.: Eletrônicos" autocomplete="off" data-valida aria-describedby="cat-nome-ajuda">
+            <small class="ajuda" id="cat-nome-ajuda" data-dica="Ex.: Bebidas, Limpeza, Grãos."></small>
+            <button type="submit" id="cat-btn">Cadastrar categoria</button></form>
+            <form class="card" id="prod" novalidate><h2>Novo produto</h2>
+                <p class="sub">Campos com <span class="obrig" aria-hidden="true">*</span> são obrigatórios. O estoque começa em 0.</p>
+                <label for="prod-nome">Nome do produto <span class="obrig" aria-hidden="true">*</span></label>
+                <input id="prod-nome" name="nome" placeholder="Ex.: Teclado USB" autocomplete="off" data-valida aria-describedby="prod-nome-ajuda">
+                <small class="ajuda" id="prod-nome-ajuda" data-dica="É o nome que aparece nas listas e no histórico."></small>
+
+                <label for="prod-preco">Preço (R$) <span class="obrig" aria-hidden="true">*</span></label>
+                <input id="prod-preco" name="preco" type="number" step="0.01" placeholder="Ex.: 49,90" data-valida aria-describedby="prod-preco-ajuda">
+                <small class="ajuda" id="prod-preco-ajuda" data-dica="Valor em reais, maior que zero."></small>
+
+                <label for="prod-min">Estoque mínimo <span class="obrig" aria-hidden="true">*</span></label>
+                <input id="prod-min" name="estoqueMinimo" type="number" step="1" placeholder="Ex.: 5" data-valida aria-describedby="prod-min-ajuda">
+                <small class="ajuda" id="prod-min-ajuda" data-dica="O produto aparece como estoque baixo quando o saldo chegar a este valor."></small>
+
+                <label for="cats">Categoria <span class="obrig" aria-hidden="true">*</span></label>
+                <select id="cats" name="categoriaId" data-valida aria-describedby="cats-ajuda"></select>
+                <small class="ajuda" id="cats-ajuda" data-dica="Não encontrou? Crie a categoria no formulário Nova categoria."></small>
+                <button type="submit" id="prod-btn">Cadastrar produto</button></form></div>
+        <div class="card"><h2 id="h-tc" tabindex="-1">Categorias cadastradas</h2>
+            <p class="sub">Edite ou remova categorias aqui.</p>
+            <div class="wrap"><table><thead><tr><th>ID</th><th>Nome</th><th></th></tr></thead><tbody id="tc"><tr><td colspan="3">Carregando categorias…</td></tr></tbody></table></div></div>
+        <div class="card"><h2 id="h-tpc" tabindex="-1">Produtos cadastrados</h2>
+            <p class="sub">Edite ou remova produtos aqui. O estoque atual muda apenas por movimentações, na aba Estoque.</p>
+            <div class="wrap"><table><thead><tr><th>ID</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Mín.</th><th></th></tr></thead><tbody id="tpc"><tr><td colspan="6">Carregando produtos…</td></tr></tbody></table></div></div>
+    </section>
+
+    <section id="aba-historico" role="tabpanel" aria-labelledby="t-historico" hidden>
+        <div class="card"><h2>Histórico do sistema</h2>
+            <div class="barra">
+                <div><label for="h-tipo">Evento</label><select id="h-tipo">
+                    <option value="">Todos os eventos</option>
+                    <option value="CATEGORIA_CADASTRADA">Categorias cadastradas</option>
+                    <option value="PRODUTO_CADASTRADO">Produtos cadastrados</option>
+                    <option value="ENTRADA">Entradas</option>
+                    <option value="SAIDA">Saídas</option>
+                    <option value="PRODUTO_REMOVIDO">Produtos removidos</option>
+                    <option value="CATEGORIA_REMOVIDA">Categorias removidas</option>
+                </select></div>
+                <div><label for="h-busca">Buscar item</label><input id="h-busca" type="search" placeholder="Nome do produto ou da categoria" autocomplete="off"></div>
+                <button type="button" class="sec" id="h-csv">Exportar CSV</button>
+                <button type="button" class="sec" id="h-limpar">Limpar histórico</button>
+            </div>
+            <div class="resumo" id="h-resumo" aria-live="polite"></div>
+            <div class="wrap"><table><thead><tr><th>Data</th><th>Evento</th><th>Item</th><th>Detalhes</th></tr></thead><tbody id="tm"><tr><td colspan="4">Carregando histórico…</td></tr></tbody></table></div>
+        </div>
+    </section>
+    <p class="rodape">Os dados do estoque ficam salvos no servidor (banco SQLite do projeto), então aparecem em qualquer computador que acesse este endereço. Usuários e configurações ficam neste navegador.</p>
+</main>
+
+<!-- Modal de confirmação (substitui o confirm() do navegador) -->
+<dialog id="dlg" aria-labelledby="dlgTitulo" aria-describedby="dlgTexto">
+    <div class="dlg-corpo">
+        <div class="dlg-topo">
+            <div class="dlg-icone" aria-hidden="true">!</div>
+            <div>
+                <h2 id="dlgTitulo"></h2>
+                <p id="dlgTexto"></p>
+                <p class="dlg-aviso" id="dlgAviso"></p>
+            </div>
+        </div>
+        <form method="dialog" class="acoes">
+            <button value="cancelar" class="sec" autofocus>Cancelar</button>
+            <button value="ok" class="perigo" id="dlgOk">Remover</button>
+        </form>
+    </div>
+</dialog>
+
+<!-- Modal de edição de produto -->
+<dialog id="dlgEd" aria-labelledby="edTitulo">
+    <form class="dlg-corpo" id="edForm" novalidate>
+        <h2 id="edTitulo">Editar produto</h2>
+        <label for="ed-nome">Nome do produto</label>
+        <input id="ed-nome" autocomplete="off">
+        <label for="ed-preco">Preço (R$)</label>
+        <input id="ed-preco" type="number" step="0.01">
+        <label for="ed-min">Estoque mínimo</label>
+        <input id="ed-min" type="number" step="1">
+        <label for="ed-cat">Categoria</label>
+        <select id="ed-cat"></select>
+        <small class="ajuda" id="ed-erro" role="alert"></small>
+        <p class="dlg-aviso">O estoque atual só muda por movimentações (entrada ou saída).</p>
+        <div class="acoes">
+            <button type="button" class="sec" id="ed-cancelar">Cancelar</button>
+            <button type="submit" id="ed-salvar">Salvar alterações</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal de edição de categoria -->
+<dialog id="dlgEdCat" aria-labelledby="edCatTitulo">
+    <form class="dlg-corpo" id="edCatForm" novalidate>
+        <h2 id="edCatTitulo">Editar categoria</h2>
+        <label for="edcat-nome">Nome da categoria</label>
+        <input id="edcat-nome" autocomplete="off">
+        <small class="ajuda" id="edcat-erro" role="alert"></small>
+        <div class="acoes">
+            <button type="button" class="sec" id="edcat-cancelar">Cancelar</button>
+            <button type="submit" id="edcat-salvar">Salvar alterações</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Menu lateral: perfil, configurações, ajuda e sair -->
+<dialog id="lateral" aria-label="Menu do usuário">
+    <div class="lat-topo">
+        <span class="avatar grande" id="lat-avatar" aria-hidden="true">?</span>
+        <div class="lat-quem"><b id="lat-nome"></b><span id="lat-user"></span></div>
+        <button type="button" class="sec" id="lat-fechar" aria-label="Fechar menu">✕</button>
+    </div>
+    <div class="lat-corpo" id="lat-corpo">
+
+        <div id="lat-v-menu">
+            <h3 tabindex="-1" data-foco>Menu</h3>
+            <p class="sub">Escolha uma opção.</p>
+            <ul class="lat-lista">
+                <li><button type="button" class="lat-item" data-lat-ir="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><div><b>Perfil</b><span>Seus dados pessoais e senha</span></div></button></li>
+                <li><button type="button" class="lat-item" data-lat-ir="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><div><b>Configurações</b><span>Tema, tamanho do texto e acessibilidade</span></div></button></li>
+                <li><button type="button" class="lat-item" data-lat-ir="ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h0"/></svg><div><b>Ajuda</b><span>Dicas de uso e respostas para dúvidas</span></div></button></li>
+            </ul>
+        </div>
+
+        <div id="lat-v-perfil" hidden>
+            <button type="button" class="sec voltar" data-lat-ir="menu">← Voltar</button>
+            <h3 tabindex="-1" data-foco>Perfil</h3>
+            <p class="sub">Atualize seus dados pessoais. Campos com <span class="obrig" aria-hidden="true">*</span> são obrigatórios.</p>
+            <form id="pf-form" class="bloco-form" novalidate>
+                <label for="pf-usuario">Usuário</label>
+                <input id="pf-usuario" readonly aria-describedby="pf-usuario-ajuda">
+                <small class="ajuda" id="pf-usuario-ajuda">O nome de usuário não pode ser alterado.</small>
+                <label for="pf-nome">Nome completo <span class="obrig" aria-hidden="true">*</span></label>
+                <input id="pf-nome" autocomplete="name" maxlength="80">
+                <label for="pf-email">E-mail</label>
+                <input id="pf-email" type="email" autocomplete="email" placeholder="nome@empresa.com">
+                <label for="pf-tel">Telefone</label>
+                <input id="pf-tel" type="tel" autocomplete="tel" placeholder="(81) 99999-9999">
+                <label for="pf-cargo">Cargo ou função</label>
+                <input id="pf-cargo" autocomplete="organization-title" maxlength="60" placeholder="Ex.: Estoquista">
+                <small class="ajuda" id="pf-msg" role="status"></small>
+                <button type="submit" class="pri">Salvar dados</button>
+            </form>
+            <h4>Alterar senha</h4>
+            <form id="sn-form" class="bloco-form" novalidate>
+                <label for="sn-atual">Senha atual</label>
+                <input id="sn-atual" type="password" autocomplete="current-password">
+                <label for="sn-nova">Nova senha</label>
+                <input id="sn-nova" type="password" autocomplete="new-password" aria-describedby="sn-nova-ajuda">
+                <small class="ajuda" id="sn-nova-ajuda">Mínimo de 4 caracteres.</small>
+                <label for="sn-conf">Confirmar nova senha</label>
+                <input id="sn-conf" type="password" autocomplete="new-password">
+                <small class="ajuda" id="sn-msg" role="status"></small>
+                <button type="submit" class="pri">Alterar senha</button>
+            </form>
+        </div>
+
+        <div id="lat-v-config" hidden>
+            <button type="button" class="sec voltar" data-lat-ir="menu">← Voltar</button>
+            <h3 tabindex="-1" data-foco>Configurações</h3>
+            <p class="sub">As mudanças valem na hora e ficam salvas neste navegador.</p>
+            <fieldset><legend>Tema</legend><div class="opcoes">
+                <label class="op"><input type="radio" name="cfg-tema" value="auto" data-chave="tema"><span>Automático</span></label>
+                <label class="op"><input type="radio" name="cfg-tema" value="claro" data-chave="tema"><span>Claro</span></label>
+                <label class="op"><input type="radio" name="cfg-tema" value="escuro" data-chave="tema"><span>Noturno</span></label></div>
+                <small class="ajuda">Automático segue o tema do seu aparelho.</small></fieldset>
+            <fieldset><legend>Tamanho do texto</legend><div class="opcoes">
+                <label class="op"><input type="radio" name="cfg-fonte" value="90" data-chave="fonte"><span>Pequeno</span></label>
+                <label class="op"><input type="radio" name="cfg-fonte" value="100" data-chave="fonte"><span>Padrão</span></label>
+                <label class="op"><input type="radio" name="cfg-fonte" value="115" data-chave="fonte"><span>Grande</span></label>
+                <label class="op"><input type="radio" name="cfg-fonte" value="130" data-chave="fonte"><span>Muito grande</span></label></div></fieldset>
+            <fieldset><legend>Espaçamento das tabelas</legend><div class="opcoes">
+                <label class="op"><input type="radio" name="cfg-densidade" value="compacta" data-chave="densidade"><span>Compacto</span></label>
+                <label class="op"><input type="radio" name="cfg-densidade" value="padrao" data-chave="densidade"><span>Padrão</span></label>
+                <label class="op"><input type="radio" name="cfg-densidade" value="confortavel" data-chave="densidade"><span>Confortável</span></label></div></fieldset>
+            <label class="chave"><input type="checkbox" id="cfg-contraste" data-chave="contraste"><span><b>Alto contraste</b><small>Bordas e textos mais fortes, para enxergar melhor.</small></span></label>
+            <label class="chave"><input type="checkbox" id="cfg-leitura" data-chave="leitura"><span><b>Fonte de fácil leitura</b><small>Letras mais espaçadas e linhas mais altas.</small></span></label>
+            <label class="chave"><input type="checkbox" id="cfg-movimento" data-chave="movimento"><span><b>Reduzir animações</b><small id="cfg-mov-info">Desliga transições e indicadores animados.</small></span></label>
+            <label for="cfg-avisos">Tempo dos avisos na tela</label>
+            <select id="cfg-avisos" data-chave="avisos"><option value="padrao">Padrão</option><option value="longo">Mais longo (dobro do tempo)</option><option value="manual">Ficam até eu fechar</option></select>
+            <label for="cfg-aba">Tela ao abrir o sistema</label>
+            <select id="cfg-aba" data-chave="aba"><option value="inicio">Início</option><option value="estoque">Estoque</option><option value="cadastros">Cadastros</option><option value="historico">Histórico</option></select>
+            <small class="ajuda cfg-msg" id="cfg-msg" role="status"></small>
+            <button type="button" class="sec" id="cfg-reset">Restaurar padrões</button>
+        </div>
+
+        <div id="lat-v-ajuda" hidden>
+            <button type="button" class="sec voltar" data-lat-ir="menu">← Voltar</button>
+            <h3 tabindex="-1" data-foco>Ajuda</h3>
+            <p class="sub">Dicas de uso e respostas para as dúvidas mais comuns.</p>
+            <label for="ajuda-busca">Buscar na ajuda</label>
+            <input id="ajuda-busca" type="search" placeholder="Ex.: senha, estoque baixo, CSV" autocomplete="off">
+            <div id="ajuda-lista">
+                <p class="grupo-ajuda">Primeiros passos</p>
+                <details><summary>Por onde começo?</summary><div class="resp"><ol><li>Em <b>Cadastros</b>, crie uma categoria (por exemplo, “Bebidas”).</li><li>Ainda em Cadastros, cadastre um produto: nome, preço, estoque mínimo e categoria.</li><li>Em <b>Estoque</b>, registre uma <b>entrada</b> para informar quantas unidades você tem.</li></ol><p>O produto começa com estoque 0; a quantidade só muda por entradas e saídas.</p></div></details>
+                <details><summary>Para que serve cada aba?</summary><div class="resp"><ul><li><b>Início:</b> resumo, produtos para repor e atalhos.</li><li><b>Estoque:</b> registrar entradas e saídas e consultar o saldo.</li><li><b>Cadastros:</b> criar, editar e remover categorias e produtos.</li><li><b>Histórico:</b> tudo o que aconteceu no sistema, com filtros e exportação em CSV.</li></ul></div></details>
+                <p class="grupo-ajuda">Produtos e categorias</p>
+                <details><summary>Não consigo escolher a categoria ao cadastrar um produto</summary><div class="resp"><p>A lista só mostra categorias já criadas. Cadastre a categoria no formulário <b>Nova categoria</b> e depois volte ao formulário do produto.</p></div></details>
+                <details><summary>Como edito um produto ou uma categoria?</summary><div class="resp"><p>Vá em <b>Cadastros</b> e use o botão <b>Editar</b> na linha do item. O estoque atual de um produto não é editado ali: ele muda apenas por movimentações.</p></div></details>
+                <details><summary>Como removo um produto ou uma categoria?</summary><div class="resp"><p>Em <b>Cadastros</b>, use <b>Remover</b> e confirme. O item sai das listas, mas continua no Histórico marcado como REMOVIDO. Uma categoria só pode ser removida quando não tem produtos: remova ou mude os produtos antes.</p></div></details>
+                <details><summary>O que significa “Estoque baixo”?</summary><div class="resp"><p>O produto fica com essa etiqueta quando o saldo é igual ou menor que o <b>estoque mínimo</b> que você definiu. Com saldo 0, a etiqueta é “Sem estoque”. Os produtos nessa situação aparecem primeiro na lista e na tela Início.</p></div></details>
+                <p class="grupo-ajuda">Movimentações</p>
+                <details><summary>Como registro uma entrada ou uma saída?</summary><div class="resp"><p>Em <b>Estoque</b>, escolha o tipo, o produto e a quantidade (número inteiro, 1 ou mais) e clique em registrar. O saldo atualizado aparece na mensagem de confirmação.</p></div></details>
+                <details><summary>Recebi “Estoque insuficiente”. E agora?</summary><div class="resp"><p>Uma saída não pode ser maior que o saldo atual. Confira o saldo do produto e informe uma quantidade menor, ou registre antes uma entrada, se chegou mercadoria.</p></div></details>
+                <details><summary>Errei uma movimentação. Como corrijo?</summary><div class="resp"><p>As movimentações não são apagadas, para manter o histórico fiel. Para corrigir, registre a movimentação contrária (uma saída para desfazer uma entrada, ou uma entrada para desfazer uma saída).</p></div></details>
+                <p class="grupo-ajuda">Histórico</p>
+                <details><summary>Como filtro e exporto o histórico?</summary><div class="resp"><p>Na aba <b>Histórico</b>, filtre por tipo de evento ou busque pelo nome do item. O botão <b>Exportar CSV</b> baixa o que está na tela, em um arquivo que abre no Excel.</p></div></details>
+                <details><summary>O que acontece se eu limpar o histórico?</summary><div class="resp"><p>Os eventos antigos e os itens já removidos são apagados de vez. Produtos, categorias ativas e saldos não mudam. Não dá para desfazer, então exporte o CSV antes se quiser guardar.</p></div></details>
+                <p class="grupo-ajuda">Conta e dados</p>
+                <details><summary>Esqueci minha senha</summary><div class="resp"><p>Como os usuários ficam salvos só neste navegador, não existe recuperação de senha. Crie um novo usuário na tela de acesso: o estoque é separado dos usuários e continua igual.</p></div></details>
+                <details><summary>Como mudo meu nome, e-mail ou senha?</summary><div class="resp"><p>Abra o menu no canto superior direito e escolha <b>Perfil</b>.</p></div></details>
+                <details><summary>Meus dados sumiram. O que houve?</summary><div class="resp"><p>Produtos, categorias e movimentações ficam salvos <b>no servidor</b> (arquivo <code>estoque.db</code>). Se a tela estiver vazia, confira se você abriu o endereço do servidor certo. Já usuários e configurações ficam <b>neste navegador</b>: não aparecem em outro navegador ou aba anônima e são apagados se você limpar os dados do site.</p></div></details>
+                <p class="grupo-ajuda">Acessibilidade</p>
+                <details><summary>Como deixo o texto maior ou ativo o modo noturno?</summary><div class="resp"><p>Em <b>Configurações</b> você pode trocar o tema (claro, noturno ou automático), aumentar o texto, ativar alto contraste, usar uma fonte de fácil leitura, mudar o espaçamento das tabelas e reduzir animações.</p></div></details>
+                <details><summary>Dá para usar só com o teclado?</summary><div class="resp"><p>Sim. Use <b>Tab</b> para avançar e <b>Enter</b> ou <b>Espaço</b> para acionar. Nas abas, as setas ← e → trocam de seção, e a tecla <b>Esc</b> fecha janelas e este menu.</p></div></details>
+            </div>
+            <p class="vazio" id="ajuda-vazio" hidden>Nada encontrado. Tente outras palavras.</p>
+        </div>
+
+    </div>
+    <div class="lat-rodape"><button type="button" id="sair">Sair da sessão</button></div>
+</dialog>
+
+<!-- Acesso: entrar / cadastrar usuário -->
+<div id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="auth-titulo">
+    <form class="auth-card" id="auth-form" novalidate>
+        <img src="assets/AtacaMix.jpeg" alt="AtacaMix" onerror="this.hidden=true">
+        <h2 id="auth-titulo">Entrar no Atacamix</h2>
+        <p class="sub" id="auth-sub">Use seu usuário e senha para acessar o estoque.</p>
+        <div id="auth-nome-box" hidden>
+            <label for="auth-nome">Seu nome <span class="obrig" aria-hidden="true">*</span></label>
+            <input id="auth-nome" autocomplete="name">
+        </div>
+        <label for="auth-usuario">Usuário <span class="obrig" aria-hidden="true">*</span></label>
+        <input id="auth-usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="auth-senha">Senha <span class="obrig" aria-hidden="true">*</span></label>
+        <input id="auth-senha" type="password" autocomplete="current-password">
+        <small class="ajuda" id="auth-erro" role="alert"></small>
+        <button type="submit" id="auth-btn">Entrar</button>
+        <p class="auth-troca"><span id="auth-pergunta">Ainda não tem conta?</span> <button type="button" class="link" id="auth-troca">Cadastrar usuário</button></p>
+        <p class="dlg-aviso">Os usuários ficam salvos apenas neste navegador, para fins de teste. Não use uma senha que você usa em outros lugares.</p>
+    </form>
+</div>
+
+<script>
+    "use strict";
+    /* ============================================================================
+       Comunicação com o back-end
+       ========================================================================== */
+    /* ============================================================================
+       Comunicação com o back-end (Spring Boot), servido no mesmo endereço desta página.
+       api(url, metodo, corpo) devolve o JSON da resposta. Rotas: /api/categorias, /api/produtos,
+       /api/movimentacoes/entrada|saida, /api/historico .
+       Regras de negócio e dados ficam no servidor (SQLite).
+
+       tipo "falha"        -> o servidor respondeu 4xx: sabemos que NADA foi alterado.
+       tipo "desconhecido" -> sem resposta (rede/tempo esgotado) ou 5xx: a operação pode ter sido registrada.
+       ========================================================================== */
+    class ErroApi extends Error {
+        constructor(msg, tipo = "falha") { super(msg); this.tipo = tipo; }
+    }
+
+    async function api(url, metodo = "GET", corpo) {
+        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
+        let r;
+        try {
+            r = await fetch(url, {
+                method: metodo.toUpperCase(), credentials: "same-origin",
+                headers: {"Content-Type": "application/json"},
+                body: corpo === undefined ? undefined : JSON.stringify(corpo), signal: ctrl.signal
+            });
+        } catch { throw new ErroApi("Sem resposta do servidor.", "desconhecido"); }
+        finally { clearTimeout(timer); }
+        const txt = await r.text();
+        let d; try { d = txt ? JSON.parse(txt) : null; } catch { d = txt; }
+        if (r.status >= 500) throw new ErroApi("O servidor encontrou um problema.", "desconhecido");
+        if (!r.ok) throw new ErroApi(d?.erro || d?.message || "Operação não concluída. Confira os dados e tente novamente.", "falha");
+        return d;
+    }
+
+    /* Acesso (entrar / cadastrar usuário) neste navegador, sem back-end.
+       - Usuários ficam em localStorage ("atacamix-usuarios:v1"); a senha nunca é guardada em texto puro:
+         vira hash PBKDF2 com sal aleatório. Em páginas http fora de localhost o navegador não oferece
+         crypto.subtle; nesse caso usa-se um hash simples, só para teste.
+       - Quem está logado fica em localStorage ("atacamix-sessao:v1").
+       Mesma interface usada pela tela: pronto, atual, vazio, perfil, cadastrar, entrar, atualizarPerfil,
+       alterarSenha e sair. Os erros são lançados como Error(mensagem) e a tela mostra err.message. */
+    const Auth = (() => {
+        const K_USU = "atacamix-usuarios:v1", K_SES = "atacamix-sessao:v1";
+        const LOGIN = /^[a-z0-9._-]{3,}$/, EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, TELEFONE = /^[0-9 ()+.-]{8,20}$/;
+
+        const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padrao; } catch { return padrao; } };
+        const gravar = (k, v) => {
+            try { localStorage.setItem(k, JSON.stringify(v)); }
+            catch { throw new Error("Não foi possível salvar neste navegador. Verifique se o site pode guardar dados."); }
+        };
+        const usuarios = () => { const u = ler(K_USU, []); return Array.isArray(u) ? u : []; };
+        const achar = login => usuarios().find(u => u.usuario === login) || null;
+        const normalizar = u => String(u ?? "").trim().toLowerCase();
+        const limpo = v => String(v ?? "").trim();
+        const vazio = s => s == null || s === "";
+        const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+        const novoSal = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+
+        async function hash(senha, sal, alg) {
+            if (alg === "pbkdf2") {
+                if (!crypto.subtle) throw new Error("Esta conta foi criada em uma página segura (https). Abra o sistema pelo mesmo endereço para entrar.");
+                const enc = new TextEncoder();
+                const chave = await crypto.subtle.importKey("raw", enc.encode(senha), "PBKDF2", false, ["deriveBits"]);
+                return hex(await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: enc.encode(sal), iterations: 120000}, chave, 256));
+            }
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;           // alternativa simples, só para teste
+            const txt = sal + ":" + senha;
+            for (let r = 0; r < 1000; r++) for (let i = 0; i < txt.length; i++) {
+                const c = txt.charCodeAt(i);
+                h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+        }
+        const algoritmo = () => (crypto.subtle ? "pbkdf2" : "simples");
+        const validarSenhaNova = s => { if (vazio(s) || s.length < 4) throw new Error("A senha precisa ter pelo menos 4 caracteres."); };
+        const perfilDe = u => u && {usuario: u.usuario, nome: u.nome, email: u.email || "", telefone: u.telefone || "", cargo: u.cargo || "", criadoEm: u.criadoEm};
+        const loginAtual = () => { const l = ler(K_SES, null); return typeof l === "string" ? l : null; };
+        const usuarioAtual = () => { const l = loginAtual(); return l ? achar(l) : null; };
+        const obrigatorio = () => usuarioAtual() || (() => { throw new Error("Sessão expirada. Entre novamente."); })();
+        function salvarUsuario(u) { gravar(K_USU, usuarios().map(x => (x.usuario === u.usuario ? u : x))); }
+
+        return {
+            pronto: Promise.resolve(),                       // não há servidor para esperar
+            atual: () => { const p = perfilDe(usuarioAtual()); return p && {usuario: p.usuario, nome: p.nome}; },
+            vazio: () => usuarios().length === 0,            // sem usuários: a tela abre em "Cadastrar usuário"
+            perfil: () => perfilDe(usuarioAtual()),
+            async cadastrar(nome, usuario, senha) {
+                const n = limpo(nome), login = normalizar(usuario);
+                if (!n) throw new Error("Informe o seu nome.");
+                if (!login) throw new Error("Informe um nome de usuário.");
+                if (!LOGIN.test(login)) throw new Error("O usuário deve ter 3 ou mais caracteres: letras, números, ponto, hífen ou sublinhado.");
+                validarSenhaNova(senha);
+                if (achar(login)) throw new Error("Esse usuário já existe. Escolha outro ou entre com ele.");
+                const sal = novoSal(), alg = algoritmo();
+                const u = {usuario: login, nome: n, email: "", telefone: "", cargo: "", sal, alg, hash: await hash(senha, sal, alg), criadoEm: new Date().toISOString()};
+                gravar(K_USU, [...usuarios(), u]);
+                gravar(K_SES, login);
+            },
+            async entrar(usuario, senha) {
+                const login = normalizar(usuario);
+                if (!login || vazio(senha)) throw new Error("Informe o usuário e a senha.");
+                const u = achar(login);
+                if (!u || (await hash(senha, u.sal, u.alg)) !== u.hash) throw new Error("Usuário ou senha incorretos.");
+                gravar(K_SES, login);
+            },
+            async atualizarPerfil({nome, email, telefone, cargo}) {
+                const u = obrigatorio(), n = limpo(nome), e = limpo(email), t = limpo(telefone), c = limpo(cargo);
+                if (!n) throw new Error("Informe o seu nome.");
+                if (n.length > 80) throw new Error("O nome pode ter até 80 caracteres.");
+                if (e && !EMAIL.test(e)) throw new Error("Informe um e-mail válido, por exemplo nome@empresa.com.");
+                if (t && !TELEFONE.test(t)) throw new Error("Telefone inválido. Use apenas números, espaços, parênteses, + ou hífen (8 a 20 caracteres).");
+                if (c.length > 60) throw new Error("O cargo pode ter até 60 caracteres.");
+                salvarUsuario({...u, nome: n, email: e, telefone: t, cargo: c});
+            },
+            async alterarSenha(atual, nova, confirmacao) {
+                const u = obrigatorio();
+                if (vazio(atual) || vazio(nova) || vazio(confirmacao)) throw new Error("Preencha a senha atual, a nova senha e a confirmação.");
+                if ((await hash(atual, u.sal, u.alg)) !== u.hash) throw new Error("A senha atual está incorreta.");
+                validarSenhaNova(nova);
+                if (nova === atual) throw new Error("A nova senha deve ser diferente da atual.");
+                if (nova !== confirmacao) throw new Error("A confirmação não confere com a nova senha.");
+                const sal = novoSal(), alg = algoritmo();
+                salvarUsuario({...u, sal, alg, hash: await hash(nova, sal, alg)});
+            },
+            async sair() { try { localStorage.removeItem(K_SES); } catch { /* sem acesso ao armazenamento: a tela sai do mesmo jeito */ } }
+        };
+    })();
+
+    /* Interface do Atacamix Estoque.
+       Usa api() / ErroApi (back-end Spring Boot) e Auth (login neste navegador), definidos acima. */
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const brl = n => Number(n).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+    const dados = {c: [], p: [], h: []};   // última cópia dos dados vindos da API
+    let destaque = null;                    // linha recém-criada: {tabela, id}
+
+    /* ================= Avisos (feedback de resultado) =================
+       Sucesso: discreto e some sozinho. Falha: fica na tela, explica o problema e oferece o que fazer. */
+    let timerOk;
+    function limparAvisos() {
+        clearTimeout(timerOk);
+        for (const id of ["status", "alerta"]) { $(id).replaceChildren(); }
+        $("status").className = "";
+    }
+    function avisoOk(txt, atencao) {
+        limparAvisos();
+        const s = $("status");
+        s.className = atencao ? "warn" : "ok";
+        s.innerHTML = `<span class="ic" aria-hidden="true">${atencao ? "⚠" : "✓"}</span><span class="tx"></span>`;
+        s.querySelector(".tx").textContent = txt;
+        const modo = Config.get().avisos;
+        if (modo === "manual") {                 // fica até a pessoa fechar
+            const f = document.createElement("button");
+            f.type = "button"; f.className = "sec"; f.textContent = "Fechar"; f.addEventListener("click", limparAvisos);
+            const box = document.createElement("span"); box.className = "acoes-aviso"; box.append(f); s.append(box);
+        } else {
+            timerOk = setTimeout(() => { s.replaceChildren(); s.className = ""; }, (atencao ? 10000 : 6000) * (modo === "longo" ? 2 : 1));
+        }
+    }
+    function avisoAndamento(txt) {          // aviso curto de andamento (ex.: consultando status)
+        limparAvisos();
+        const s = $("status");
+        s.className = "ok";
+        s.innerHTML = '<span class="ic" aria-hidden="true">…</span><span class="tx"></span>';
+        s.querySelector(".tx").textContent = txt;
+    }
+    function avisoFalha(txt, acao) {
+        limparAvisos();
+        const a = $("alerta");
+        a.innerHTML = '<span class="ic" aria-hidden="true">!</span><span class="tx"></span><span class="acoes-aviso"></span>';
+        a.querySelector(".tx").textContent = txt;
+        const box = a.querySelector(".acoes-aviso");
+        if (acao) {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = acao.rotulo; b.addEventListener("click", acao.fn);
+            box.append(b);
+        }
+        const f = document.createElement("button");
+        f.type = "button"; f.className = "sec"; f.textContent = "Fechar"; f.addEventListener("click", limparAvisos);
+        box.append(f);
+    }
+
+    function tratarErro(e, oQue, orientacao = "") {
+        if (e.tipo === "desconhecido") {
+            avisoFalha(`Não foi possível confirmar ${oQue}. Consulte o status antes de tentar novamente, para não repetir a operação.`,
+                {rotulo: "Consultar status", fn: consultarStatus});
+        } else {
+            avisoFalha(`${e.message} ${orientacao}`.trim());
+        }
+    }
+
+    async function consultarStatus() {
+        avisoAndamento("Consultando o status…");
+        if (await carregar()) avisoOk("Dados atualizados. Confira as tabelas para ver se a operação foi registrada antes de tentar novamente.");
+        else avisoFalha("Não foi possível consultar o status agora. Verifique se o servidor está em execução.",
+            {rotulo: "Consultar status", fn: consultarStatus});
+    }
+
+    /* ================= Renderização ================= */
+    const opts = (l, vazio, f) => l.length
+        ? '<option value="">Selecione…</option>' + l.map(x => `<option value="${esc(x.id)}">${f(x)}</option>`).join("")
+        : `<option value="">${vazio}</option>`;
+
+    function preencherSelect(id, html) {      // mantém a escolha atual, se ela ainda existir
+        const sel = $(id), antes = sel.value;
+        sel.innerHTML = html;
+        if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+    }
+
+    function render() {
+        const {c, p, h} = dados;
+        const baixo = x => x.estoque <= x.estoqueMinimo;
+        const novo = (tabela, x) => destaque && destaque.tabela === tabela && destaque.id === x.id;
+        preencherSelect("cats", opts(c, "Nenhuma categoria cadastrada", x => esc(x.nome)));
+        preencherSelect("prods", opts(p, "Nenhum produto cadastrado", x => `${esc(x.nome)} (estoque: ${esc(x.estoque)})`));
+        const valor = p.reduce((t, x) => t + x.preco * x.estoque, 0);
+        $("k-prod").textContent = p.length; $("k-cat").textContent = c.length;
+        $("k-baixo").textContent = p.filter(baixo).length; $("k-valor").textContent = brl(valor);
+
+        const situacao = x => x.estoque <= 0 ? '<span class="tag t-zero">Sem estoque</span>'
+            : baixo(x) ? '<span class="tag t-baixo">Estoque baixo</span>' : '<span class="tag t-ok">Normal</span>';
+        const q = $("busca").value.trim().toLowerCase();
+        const prio = x => x.estoque <= 0 ? 0 : baixo(x) ? 1 : 2;      // sem estoque, depois baixo, depois normal
+        const lista = p.filter(x => !q || `${x.nome} ${x.categoria?.nome ?? ""}`.toLowerCase().includes(q))
+            .sort((a, b) => prio(a) - prio(b));                   // sort estável: mantém a ordem por nome dentro de cada grupo
+        $("tp").innerHTML = lista.map(x => `<tr${novo("tp", x) ? ' class="novo"' : ""}>
+    <td>${esc(x.id)}</td><td>${esc(x.nome)}</td><td>${esc(x.categoria?.nome ?? "-")}</td>
+    <td class="num">${brl(x.preco)}</td><td>${esc(x.estoque)} ${situacao(x)}</td><td>${esc(x.estoqueMinimo)}</td></tr>`).join("")
+            || `<tr><td colspan="6">${q ? "Nenhum produto encontrado para essa busca." : "Nenhum produto cadastrado. Use a aba Cadastros."}</td></tr>`;
+
+        $("tpc").innerHTML = p.map(x => `<tr${novo("tpc", x) ? ' class="novo"' : ""}>
+    <td>${esc(x.id)}</td><td>${esc(x.nome)}</td><td>${esc(x.categoria?.nome ?? "-")}</td>
+    <td class="num">${brl(x.preco)}</td><td>${esc(x.estoqueMinimo)}</td>
+    <td class="acoes-linha"><button type="button" class="sec" data-editar="${esc(x.id)}" aria-label="Editar produto ${esc(x.nome)}">Editar</button><button data-remover="produto" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}" aria-label="Remover produto ${esc(x.nome)}">Remover</button></td></tr>`).join("")
+            || '<tr><td colspan="6">Nenhum produto cadastrado. Use o formulário “Novo produto”.</td></tr>';
+
+        const repor = p.filter(baixo).sort((a, b) => prio(a) - prio(b));
+        $("ini-repor").innerHTML = repor.length
+            ? `<ul class="repor">${repor.map(x => `<li><div><b>${esc(x.nome)}</b><span>Estoque ${esc(x.estoque)} · mínimo ${esc(x.estoqueMinimo)}</span></div>${situacao(x)}<button type="button" class="sec" data-repor="${esc(x.id)}" aria-label="Registrar entrada de ${esc(x.nome)}">Registrar entrada</button></li>`).join("")}</ul>`
+            : `<p class="vazio">${p.length ? "Tudo certo: nenhum produto precisa de reposição." : "Nenhum produto cadastrado ainda."}</p>`;
+
+        $("tc").innerHTML = c.map(x => `<tr${novo("tc", x) ? ' class="novo"' : ""}><td>${esc(x.id)}</td><td>${esc(x.nome)}</td>
+    <td class="acoes-linha"><button type="button" class="sec" data-editar-cat="${esc(x.id)}" aria-label="Editar categoria ${esc(x.nome)}">Editar</button><button data-remover="categoria" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}" aria-label="Remover categoria ${esc(x.nome)}">Remover</button></td></tr>`).join("")
+            || '<tr><td colspan="3">Nenhuma categoria cadastrada. Use o formulário “Nova categoria”.</td></tr>';
+
+        /* Histórico geral (vem de /api/historico): cadastros, movimentações e remoções.
+           Itens removidos continuam aqui (soft delete), marcados como REMOVIDO. */
+        const ft = $("h-tipo").value, fq = $("h-busca").value.trim().toLowerCase();
+        historicoAtual = h.filter(x => (!ft || x.tipo === ft) && (!fq || `${x.nome} ${x.detalhe ?? ""}`.toLowerCase().includes(fq)));
+        const conta = g => historicoAtual.filter(x => EVENTOS[x.tipo]?.grupo === g).length;
+        $("h-resumo").innerHTML = `<span><b>${historicoAtual.length}</b> eventos</span><span><b>${conta("cad")}</b> cadastros</span><span><b>${conta("mov")}</b> movimentações</span><span><b>${conta("rem")}</b> remoções</span>`;
+        $("tm").innerHTML = historicoAtual.map(x => {
+                const ev = EVENTOS[x.tipo] ?? {rotulo: x.tipo, classe: "cad", grupo: ""};
+                const marca = x.removido && ev.grupo !== "rem" ? ' <span class="tag t-zero tag-item">REMOVIDO</span>' : "";
+                return `<tr><td>${new Date(x.data).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"})}</td>
+    <td><span class="tag ${ev.classe}">${esc(ev.rotulo)}</span></td>
+    <td>${esc(x.nome)}${marca}</td><td>${esc(detalheDe(x))}</td></tr>`;
+            }).join("")
+            || `<tr><td colspan="4">${h.length ? "Nenhum evento com esses filtros." : "Nenhum evento registrado ainda. Cadastre uma categoria ou um produto, ou registre uma movimentação."}</td></tr>`;
+
+        if (destaque) {   // a marcação some depois de alguns segundos (sem depender de animação)
+            destaque = null;
+            setTimeout(() => document.querySelectorAll("tr.novo").forEach(r => r.classList.remove("novo")), 3000);
+        }
+        atualizarMov();
+    }
+
+    // Devolve true/false (os dados vêm do servidor, via js/api.js); quem chamou decide a mensagem.
+    async function carregar() {
+        try {
+            const [c, p, h] = await Promise.all([api("/api/categorias"), api("/api/produtos"), api("/api/historico")]);
+            Object.assign(dados, {c, p, h});
+            render();
+            return true;
+        } catch { return false; }
+    }
+
+    async function iniciar() {
+        if (await carregar()) { limparAvisos(); return; }
+        for (const [id, n] of [["tp", 6], ["tpc", 6], ["tc", 3], ["tm", 4]]) $(id).innerHTML = `<tr><td colspan="${n}">Dados indisponíveis.</td></tr>`;
+        avisoFalha("Não foi possível carregar os dados. Verifique se o servidor está em execução.", {rotulo: "Tentar novamente", fn: iniciar});
+    }
+
+    /* Dicas dos campos (data-dica) ficam visíveis desde o início. */
+    document.querySelectorAll(".ajuda[data-dica]").forEach(h => { h.textContent = h.dataset.dica; });
+
+    /* ================= Validação de campos =================
+       Regras: não acusa erro enquanto a pessoa ainda digita; verifica ao sair do campo (e ao enviar);
+       depois do erro, atualiza a mensagem a cada correção. O servidor valida tudo de novo. */
+    const regras = {
+        "cat-nome": c => c.value.trim() ? "" : 'Informe o nome da categoria, por exemplo "Eletrônicos".',
+        "prod-nome": c => c.value.trim() ? "" : 'Informe o nome do produto, por exemplo "Teclado USB".',
+        "prod-preco": c => {
+            if (c.value === "") return "Informe o preço em reais, por exemplo 49,90.";
+            return c.valueAsNumber > 0 ? "" : "O preço deve ser maior que zero.";
+        },
+        "prod-min": c => {
+            if (c.value === "") return "Informe o estoque mínimo. Use 0 se não houver mínimo.";
+            if (!Number.isInteger(c.valueAsNumber)) return "Use um número inteiro, sem casas decimais.";
+            return c.valueAsNumber < 0 ? "O estoque mínimo não pode ser negativo." : "";
+        },
+        "cats": c => c.value ? "" : (dados.c.length ? "Selecione a categoria do produto." : "Cadastre uma categoria antes de criar o produto."),
+        "prods": c => c.value ? "" : (dados.p.length ? "Selecione o produto a movimentar." : "Cadastre um produto antes de movimentar o estoque."),
+        "mov-qtd": c => {
+            if (c.value === "") return "Informe a quantidade (número inteiro, 1 ou mais).";
+            const n = c.valueAsNumber;
+            if (!Number.isInteger(n)) return "Use um número inteiro, sem casas decimais.";
+            if (n <= 0) return "A quantidade deve ser maior que zero.";
+            if ($("mov-tipo").value === "saida") {
+                const p = produtoSelecionado();
+                if (p && n > p.estoque) return p.estoque === 0
+                    ? `"${p.nome}" está sem estoque. Registre uma entrada antes de uma saída.`
+                    : `Há apenas ${p.estoque} em estoque. Informe ${p.estoque} ou menos.`;
+            }
+            return "";
+        }
+    };
+
+    const produtoSelecionado = () => dados.p.find(x => String(x.id) === $("prods").value);
+    const ajudaDe = campo => $(campo.id + "-ajuda");
+
+    function marcar(campo, msg) {
+        const h = ajudaDe(campo), tinhaErro = campo.getAttribute("aria-invalid") === "true";
+        if (msg) {
+            campo.setAttribute("aria-invalid", "true");
+            h.className = "ajuda erro"; h.textContent = msg;
+        } else {
+            campo.removeAttribute("aria-invalid");
+            if (tinhaErro) { h.className = "ajuda certo"; h.textContent = "✓ Preenchimento válido."; }
+            else { h.className = "ajuda"; h.textContent = h.dataset.dica || ""; }
+        }
+        return !msg;
+    }
+    const validarCampo = campo => marcar(campo, regras[campo.id](campo));
+
+    function limparValidacao(f) {
+        f.querySelectorAll("[data-valida]").forEach(c => {
+            c.removeAttribute("aria-invalid"); delete c.dataset.tocado;
+            const h = ajudaDe(c); h.className = "ajuda"; h.textContent = h.dataset.dica || "";
+        });
+    }
+
+    document.querySelectorAll("[data-valida]").forEach(c => {
+        c.addEventListener(c.tagName === "SELECT" ? "change" : "input", () => {
+            c.dataset.tocado = "1";
+            if (c.getAttribute("aria-invalid") === "true") validarCampo(c);   // atualiza após a correção
+        });
+        c.addEventListener("blur", () => { if (c.dataset.tocado) validarCampo(c); });  // só depois de a pessoa mexer no campo
+    });
+
+    /* ================= Modo da movimentação (entrada/saída) =================
+       O tipo muda o texto do botão, a regra da quantidade e a dica de estoque. */
+    const rotuloMov = () => $("mov-tipo").value === "saida" ? "Registrar saída" : "Registrar entrada";
+    const andamentoMov = () => $("mov-tipo").value === "saida" ? "Registrando saída…" : "Registrando entrada…";
+
+    function atualizarMov() {
+        if (!$("mov").hasAttribute("aria-busy")) $("mov-btn").textContent = rotuloMov();
+        const p = produtoSelecionado(), h = $("prods-ajuda");
+        h.dataset.dica = p ? `Estoque atual: ${p.estoque} · mínimo: ${p.estoqueMinimo}` : "";
+        if (!h.classList.contains("erro") && !h.classList.contains("certo")) h.textContent = h.dataset.dica;
+        const q = $("mov-qtd");
+        if (q.dataset.tocado && q.value !== "") validarCampo(q);
+    }
+    $("mov-tipo").addEventListener("change", atualizarMov);
+    $("prods").addEventListener("change", atualizarMov);
+
+    /* ================= Formulários: reconhecimento -> andamento -> resultado ================= */
+    function form(id, cfg) {
+        const f = $(id), b = f.querySelector('button[type="submit"]');
+        let ocupado = false;
+        f.addEventListener("submit", async e => {
+            e.preventDefault();
+            if (ocupado) return;               // evita envio duplicado sem tirar o foco do botão
+            limparAvisos();
+
+            const campos = [...f.querySelectorAll("[data-valida]")];
+            const invalidos = campos.filter(c => { c.dataset.tocado = "1"; return !validarCampo(c); });
+            if (invalidos.length) {
+                invalidos[0].focus();
+                avisoFalha(invalidos.length === 1 ? "Corrija o campo destacado para continuar."
+                    : `Corrija os ${invalidos.length} campos destacados para continuar.`);
+                return;
+            }
+
+            const d = Object.fromEntries(new FormData(f));
+            ocupado = true; f.setAttribute("aria-busy", "true"); b.setAttribute("aria-disabled", "true");
+            b.innerHTML = '<span class="spin" aria-hidden="true"></span>';     // reconhecimento imediato, sem atraso artificial
+            b.append(cfg.andamento());
+            try {
+                const res = await cfg.enviar(d);
+                destaque = {tabela: cfg.tabela, id: res?.id};
+                const manter = (cfg.manter || []).map(n => [n, f.elements[n].value]);
+                f.reset(); limparValidacao(f);
+                manter.forEach(([n, v]) => f.elements[n].value = v);             // mantém o modo (ex.: entrada/saída) para repetir a ação
+                const atualizou = await carregar();
+                if (!atualizou) avisoFalha("A operação foi registrada, mas não foi possível atualizar as tabelas.", {rotulo: "Atualizar", fn: consultarStatus});
+                else { const r = cfg.sucesso(d); avisoOk(r.txt, r.atencao); }
+                $(cfg.foco).focus();                                              // pronto para um novo ciclo
+            } catch (err) {
+                tratarErro(err, cfg.oQue, cfg.orientacao);
+            } finally {
+                ocupado = false; f.removeAttribute("aria-busy"); b.removeAttribute("aria-disabled");
+                b.textContent = cfg.rotulo();
+            }
+        });
+    }
+
+    form("cat", {
+        tabela: "tc", foco: "cat-nome", oQue: "o cadastro da categoria", orientacao: "Corrija os dados e tente novamente.",
+        rotulo: () => "Cadastrar categoria", andamento: () => "Cadastrando categoria…",
+        enviar: d => api("/api/categorias", "POST", {nome: d.nome.trim()}),
+        sucesso: d => ({txt: `Categoria "${d.nome.trim()}" cadastrada.`})
+    });
+
+    form("prod", {
+        tabela: "tp", foco: "prod-nome", oQue: "o cadastro do produto", orientacao: "Corrija os dados e tente novamente.",
+        rotulo: () => "Cadastrar produto", andamento: () => "Cadastrando produto…",
+        enviar: d => api("/api/produtos", "POST", {nome: d.nome.trim(), preco: +d.preco, estoqueMinimo: +d.estoqueMinimo, categoriaId: +d.categoriaId}),
+        sucesso: d => ({txt: `Produto "${d.nome.trim()}" cadastrado.`})
+    });
+
+    form("mov", {
+        tabela: "tp", foco: "prods", oQue: "a movimentação", orientacao: "Revise os dados e tente novamente.", manter: ["tipo"],
+        rotulo: rotuloMov, andamento: andamentoMov,
+        enviar: d => api(`/api/movimentacoes/${d.tipo}`, "POST", {produtoId: +d.produtoId, quantidade: +d.quantidade}),
+        sucesso: d => {
+            const p = dados.p.find(x => x.id === +d.produtoId), q = +d.quantidade;
+            let txt = `${d.tipo === "entrada" ? "Entrada" : "Saída"} de ${q} ${q === 1 ? "unidade" : "unidades"} registrada${p ? ` em "${p.nome}"` : ""}.`;
+            if (!p) return {txt};
+            txt += ` Estoque atual: ${p.estoque}.`;
+            const baixo = p.estoque <= p.estoqueMinimo;
+            if (baixo) txt += ` Atenção: estoque no mínimo ou abaixo dele (mínimo: ${p.estoqueMinimo}).`;
+            return {txt, atencao: baixo};
+        }
+    });
+
+    /* ================= Remoção: confirmação -> andamento -> resultado ================= */
+    // Cancelar, ESC e clique fora fecham sem remover. O foco inicial fica em "Cancelar" (ação segura).
+    function confirmar({titulo, texto, observacao, rotulo}) {
+        return new Promise(resolve => {
+            const dlg = $("dlg");
+            $("dlgTitulo").textContent = titulo;
+            $("dlgTexto").textContent = texto;
+            $("dlgAviso").textContent = observacao;
+            $("dlgOk").textContent = rotulo;
+            dlg.returnValue = "";
+            dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), {once: true});
+            dlg.showModal();
+        });
+    }
+    $("dlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close("cancelar"); });
+
+    const TIPOS = {
+        produto: {
+            rota: "produtos", artigo: "o produto", feito: n => `Produto "${n}" removido. Ele continua no Histórico, marcado como REMOVIDO.`, titulo: "h-tpc",
+            aviso: "O produto sai das listas e não aceita novas movimentações, mas as movimentações já feitas continuam no Histórico, marcadas como REMOVIDO."
+        },
+        categoria: {
+            rota: "categorias", artigo: "a categoria", feito: n => `Categoria "${n}" removida. Ela continua no Histórico, marcada como REMOVIDA.`, titulo: "h-tc",
+            aviso: "A categoria sai das listas, mas continua no Histórico, marcada como REMOVIDA. Categorias que ainda têm produtos não podem ser removidas: remova os produtos antes."
+        }
+    };
+
+    async function remover(tipo, id, nome, botao) {
+        const cfg = TIPOS[tipo];
+        if (botao.getAttribute("aria-disabled") === "true") return;
+        const ok = await confirmar({
+            titulo: `Remover ${tipo}?`,
+            texto: `Você está prestes a remover ${cfg.artigo} "${nome}".`,
+            observacao: cfg.aviso,
+            rotulo: "Remover"
+        });
+        if (!ok) return;
+        limparAvisos();
+        botao.setAttribute("aria-disabled", "true");
+        botao.textContent = "Removendo…";
+        try {
+            await api(`/api/${cfg.rota}/${id}`, "DELETE");
+            const atualizou = await carregar();
+            if (atualizou) avisoOk(cfg.feito(nome));
+            else avisoFalha(`${cfg.feito(nome)} Não foi possível atualizar as tabelas.`, {rotulo: "Atualizar", fn: consultarStatus});
+            $(cfg.titulo).focus();             // o botão sumiu da tela: leva o foco para o título da lista
+        } catch (e) {
+            botao.removeAttribute("aria-disabled");
+            botao.textContent = "Remover";
+            tratarErro(e, `a remoção d${cfg.artigo.slice(1)} "${nome}"`, "Nada foi removido.");
+        }
+    }
+
+    // Um único ouvinte para todos os botões "Remover" das tabelas.
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-remover]");
+        if (b) remover(b.dataset.remover, b.dataset.id, b.dataset.nome, b);
+    });
+
+    /* ================= Abas, filtros e exportação ================= */
+    // Tipos de evento do Histórico (iguais ao enum EventoHistorico.Tipo do servidor).
+    const EVENTOS = {
+        CATEGORIA_CADASTRADA: {rotulo: "Categoria cadastrada", classe: "cad", grupo: "cad"},
+        PRODUTO_CADASTRADO:   {rotulo: "Produto cadastrado",   classe: "cad", grupo: "cad"},
+        ENTRADA:              {rotulo: "Entrada",              classe: "ent", grupo: "mov"},
+        SAIDA:                {rotulo: "Saída",                classe: "sai", grupo: "mov"},
+        PRODUTO_REMOVIDO:     {rotulo: "Produto removido",     classe: "t-zero", grupo: "rem"},
+        CATEGORIA_REMOVIDA:   {rotulo: "Categoria removida",   classe: "t-zero", grupo: "rem"}
+    };
+    const detalheDe = x => (x.quantidade != null
+        ? `${x.tipo === "ENTRADA" ? "+" : "−"}${x.quantidade} ${x.quantidade === 1 ? "unidade" : "unidades"}${x.detalhe ? " · " + x.detalhe : ""}`
+        : (x.detalhe ?? "")) + (x.usuario ? ` · por ${x.usuario}` : "");
+    let historicoAtual = [];
+    const abas = [...document.querySelectorAll('[role="tab"]')], nomes = abas.map(t => t.dataset.aba);
+    function irPara(nome) {
+        abas.forEach(t => {
+            const ativa = t.dataset.aba === nome;
+            t.setAttribute("aria-selected", ativa); t.tabIndex = ativa ? 0 : -1;
+            $("aba-" + t.dataset.aba).hidden = !ativa;
+        });
+        try { history.replaceState(null, "", "#" + nome); } catch {}   // some previews block this; the tabs still work
+    }
+    abas.forEach((t, i) => {
+        t.addEventListener("click", () => irPara(t.dataset.aba));
+        t.addEventListener("keydown", e => {                       // setas trocam de aba
+            const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!d) return;
+            const prox = abas[(i + d + abas.length) % abas.length]; prox.focus(); irPara(prox.dataset.aba);
+        });
+    });
+    irPara(nomes.includes(location.hash.slice(1)) ? location.hash.slice(1) : Config.get().aba);
+
+    ["busca", "h-tipo", "h-busca"].forEach(id => $(id).addEventListener("input", render));
+
+    $("h-csv").addEventListener("click", () => {
+        const linhas = [["Data", "Evento", "Item", "Situação do item", "Quantidade", "Detalhes", "Usuário"], ...historicoAtual.map(x =>
+            [new Date(x.data).toLocaleString("pt-BR"), EVENTOS[x.tipo]?.rotulo ?? x.tipo, x.nome,
+                x.removido ? "REMOVIDO" : "Ativo", x.quantidade ?? "", x.detalhe ?? "", x.usuario ?? ""])];
+        const csv = "\ufeff" + linhas.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+        a.download = "historico-sistema.csv"; a.click(); URL.revokeObjectURL(a.href);
+    });
+
+    /* ================= Limpar histórico ================= */
+    $("h-limpar").addEventListener("click", async () => {
+        if (!dados.h.length) { avisoOk("O histórico já está vazio."); return; }
+        const ok = await confirmar({
+            titulo: "Limpar histórico?",
+            texto: `Serão apagados ${dados.h.length} ${dados.h.length === 1 ? "evento" : "eventos"} do histórico.`,
+            observacao: "Produtos, categorias ativas e o estoque atual não mudam. Itens já removidos e as movimentações antigas serão apagados de vez. Esta ação não pode ser desfeita.",
+            rotulo: "Limpar histórico"
+        });
+        if (!ok) return;
+        limparAvisos();
+        try {
+            await api("/api/historico", "DELETE");
+            if (await carregar()) avisoOk("Histórico limpo.");
+            else avisoFalha("Histórico limpo, mas não foi possível atualizar as tabelas.", {rotulo: "Atualizar", fn: consultarStatus});
+            $("h-tipo").focus();
+        } catch (e) {
+            tratarErro(e, "a limpeza do histórico", "Nada foi apagado.");
+        }
+    });
+
+    /* ================= Edição de produto ================= */
+    let editandoId = null;
+    const erroEd = msg => { $("ed-erro").textContent = msg; $("ed-erro").className = msg ? "ajuda erro" : "ajuda"; };
+
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-editar]"); if (!b) return;
+        const x = dados.p.find(y => String(y.id) === b.dataset.editar); if (!x) return;
+        editandoId = x.id;
+        $("ed-nome").value = x.nome; $("ed-preco").value = x.preco; $("ed-min").value = x.estoqueMinimo;
+        $("ed-cat").innerHTML = dados.c.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
+        $("ed-cat").value = x.categoria?.id ?? "";
+        erroEd(""); $("dlgEd").showModal();
+    });
+    $("ed-cancelar").addEventListener("click", () => $("dlgEd").close());
+    $("dlgEd").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+    $("edForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const nome = $("ed-nome").value.trim(), preco = $("ed-preco").valueAsNumber, min = $("ed-min").valueAsNumber, cat = $("ed-cat").value;
+        const msg = !nome ? "Informe o nome do produto."
+            : !(preco > 0) ? "O preço deve ser maior que zero."
+                : !Number.isInteger(min) || min < 0 ? "O estoque mínimo deve ser um número inteiro, 0 ou mais."
+                    : !cat ? "Selecione a categoria." : "";
+        if (msg) return erroEd(msg);
+        const b = $("ed-salvar"); if (b.getAttribute("aria-disabled") === "true") return;
+        erroEd(""); b.setAttribute("aria-disabled", "true"); b.textContent = "Salvando…";
+        try {
+            await api(`/api/produtos/${editandoId}`, "PUT", {nome, preco, estoqueMinimo: min, categoriaId: +cat});
+            $("dlgEd").close();
+            destaque = {tabela: "tp", id: editandoId};
+            if (await carregar()) avisoOk(`Produto "${nome}" atualizado.`);
+            else avisoFalha("Produto atualizado, mas não foi possível recarregar as tabelas.", {rotulo: "Atualizar", fn: consultarStatus});
+        } catch (err) {
+            erroEd(err.tipo === "desconhecido" ? "Não foi possível confirmar a alteração. Feche e confira a tabela antes de tentar de novo." : err.message);
+        } finally { b.removeAttribute("aria-disabled"); b.textContent = "Salvar alterações"; }
+    });
+
+
+    /* ================= Atalhos do Início ================= */
+    document.addEventListener("click", e => {
+        const ir = e.target.closest("[data-ir]");
+        if (ir) { if ($("lateral").open) $("lateral").close(); irPara(ir.dataset.ir); scrollTo(0, 0); return; }
+        const r = e.target.closest("[data-repor]");
+        if (r) {                                   // leva direto ao formulário de entrada, com o produto escolhido
+            irPara("estoque");
+            $("mov-tipo").value = "entrada"; $("prods").value = r.dataset.repor;
+            atualizarMov(); $("mov-qtd").focus();
+        }
+    });
+
+    /* ================= Edição de categoria ================= */
+    let editandoCat = null;
+    const erroEdCat = msg => { $("edcat-erro").textContent = msg; $("edcat-erro").className = msg ? "ajuda erro" : "ajuda"; };
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-editar-cat]"); if (!b) return;
+        const x = dados.c.find(y => String(y.id) === b.dataset.editarCat); if (!x) return;
+        editandoCat = x.id; $("edcat-nome").value = x.nome; erroEdCat(""); $("dlgEdCat").showModal();
+    });
+    $("edcat-cancelar").addEventListener("click", () => $("dlgEdCat").close());
+    $("dlgEdCat").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+    $("edCatForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const nome = $("edcat-nome").value.trim();
+        if (!nome) return erroEdCat("Informe o nome da categoria.");
+        const b = $("edcat-salvar"); if (b.getAttribute("aria-disabled") === "true") return;
+        erroEdCat(""); b.setAttribute("aria-disabled", "true"); b.textContent = "Salvando…";
+        try {
+            await api(`/api/categorias/${editandoCat}`, "PUT", {nome});
+            $("dlgEdCat").close();
+            destaque = {tabela: "tc", id: editandoCat};
+            if (await carregar()) avisoOk(`Categoria "${nome}" atualizada.`);
+            else avisoFalha("Categoria atualizada, mas não foi possível recarregar as tabelas.", {rotulo: "Atualizar", fn: consultarStatus});
+        } catch (err) {
+            erroEdCat(err.tipo === "desconhecido" ? "Não foi possível confirmar a alteração. Feche e confira a tabela antes de tentar de novo." : err.message);
+        } finally { b.removeAttribute("aria-disabled"); b.textContent = "Salvar alterações"; }
+    });
+
+    /* ================= Acesso: entrar / cadastrar usuário ================= */
+    const iniciais = nome => nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join("") || "?";
+    function pintarUsuario() {                  // atualiza nome e avatar em todos os lugares
+        const p = Auth.perfil(); if (!p) return;
+        $("usuario-nome").textContent = p.nome.split(" ")[0];
+        $("menu-avatar").textContent = $("lat-avatar").textContent = iniciais(p.nome);
+        $("lat-nome").textContent = p.nome; $("lat-user").textContent = "@" + p.usuario;
+        $("ini-ola").textContent = `Olá, ${p.nome.split(" ")[0]}!`;
+    }
+    let acessoAplicar = () => {};
+    (function () {
+        const bloqueaveis = [document.querySelector("header"), document.querySelector("main")];
+        let cadastrando = false;
+        const erro = msg => { $("auth-erro").textContent = msg; $("auth-erro").className = msg ? "ajuda erro" : "ajuda"; };
+
+        function modo(cad) {
+            cadastrando = cad; erro("");
+            $("auth-titulo").textContent = cad ? "Cadastrar usuário" : "Entrar no Atacamix";
+            $("auth-sub").textContent = cad ? "Crie seu acesso. Nas próximas vezes, basta entrar com ele." : "Use seu usuário e senha para acessar o estoque.";
+            $("auth-nome-box").hidden = !cad;
+            $("auth-btn").textContent = cad ? "Criar conta" : "Entrar";
+            $("auth-pergunta").textContent = cad ? "Já tem conta?" : "Ainda não tem conta?";
+            $("auth-troca").textContent = cad ? "Entrar" : "Cadastrar usuário";
+            $("auth-senha").autocomplete = cad ? "new-password" : "current-password";
+            $(cad ? "auth-nome" : "auth-usuario").focus();
+        }
+        function aplicar() {
+            const logado = !!Auth.atual();
+            $("auth").hidden = logado;
+            bloqueaveis.forEach(el => el.inert = !logado);
+            if (logado) pintarUsuario();
+            else { $("auth-senha").value = ""; modo(Auth.vazio()); }
+        }
+        acessoAplicar = aplicar;
+        $("auth-troca").addEventListener("click", () => modo(!cadastrando));
+        $("auth-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            const b = $("auth-btn"); if (b.getAttribute("aria-disabled") === "true") return;
+            b.setAttribute("aria-disabled", "true");
+            try {
+                const usuario = $("auth-usuario").value, senha = $("auth-senha").value;
+                if (cadastrando) await Auth.cadastrar($("auth-nome").value, usuario, senha);
+                else await Auth.entrar(usuario, senha);
+                $("auth-form").reset(); aplicar();
+                avisoOk(cadastrando ? "Conta criada. Bem-vindo!" : "Você entrou no sistema.");
+            } catch (err) { erro(err.message); }
+            finally { b.removeAttribute("aria-disabled"); }
+        });
+        Auth.pronto.then(aplicar);   // aplica o estado de acesso (já logado ou não)
+    })();
+
+    /* ================= Logo do cabeçalho = botão para o Início ================= */
+    $("logo-inicio").addEventListener("click", () => { irPara("inicio"); scrollTo(0, 0); $("ini-ola").focus(); });
+
+    /* ================= Menu lateral: perfil, configurações, ajuda e sair ================= */
+    (function () {
+        const dlg = $("lateral"), vistas = ["menu", "perfil", "config", "ajuda"];
+        const msg = (el, txt, ok) => { el.textContent = txt; el.className = el.className.replace(/\b(erro|certo)\b/g, "").trim() + (txt ? (ok ? " certo" : " erro") : ""); };
+
+        function ver(v) {
+            vistas.forEach(x => $("lat-v-" + x).hidden = x !== v);
+            if (v === "perfil") carregarPerfil();
+            if (v === "config") carregarConfig();
+            $("lat-corpo").scrollTop = 0;
+            $("lat-v-" + v).querySelector("[data-foco]").focus();
+        }
+        function abrir() { pintarUsuario(); dlg.showModal(); ver("menu"); }
+        $("abrir-menu").addEventListener("click", abrir);
+        $("lat-fechar").addEventListener("click", () => dlg.close());
+        dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+        dlg.addEventListener("click", e => { const b = e.target.closest("[data-lat-ir]"); if (b) ver(b.dataset.latIr); });
+        dlg.addEventListener("close", () => $("abrir-menu").focus());
+
+        /* Sair da sessão */
+        $("sair").addEventListener("click", async () => { dlg.close(); await Auth.sair(); acessoAplicar(); });
+
+        /* Perfil */
+        function carregarPerfil() {
+            const p = Auth.perfil(); if (!p) return;
+            $("pf-usuario").value = "@" + p.usuario; $("pf-nome").value = p.nome; $("pf-email").value = p.email;
+            $("pf-tel").value = p.telefone; $("pf-cargo").value = p.cargo;
+            ["sn-atual", "sn-nova", "sn-conf"].forEach(id => $(id).value = "");
+            msg($("pf-msg"), ""); msg($("sn-msg"), "");
+        }
+        $("pf-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                await Auth.atualizarPerfil({nome: $("pf-nome").value, email: $("pf-email").value, telefone: $("pf-tel").value, cargo: $("pf-cargo").value});
+                pintarUsuario(); msg($("pf-msg"), "✓ Dados salvos.", true);
+            } catch (err) { msg($("pf-msg"), err.message, false); }
+        });
+        $("sn-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                await Auth.alterarSenha($("sn-atual").value, $("sn-nova").value, $("sn-conf").value);
+                ["sn-atual", "sn-nova", "sn-conf"].forEach(id => $(id).value = "");
+                msg($("sn-msg"), "✓ Senha alterada. Use a nova senha no próximo acesso.", true);
+            } catch (err) { msg($("sn-msg"), err.message, false); }
+        });
+
+        /* Configurações */
+        function carregarConfig() {
+            const c = Config.get();
+            for (const k of ["tema", "fonte", "densidade"]) dlg.querySelector(`input[name="cfg-${k}"][value="${c[k]}"]`).checked = true;
+            for (const k of ["contraste", "leitura"]) $("cfg-" + k).checked = c[k];
+            const sis = Config.sistemaReduzMovimento();
+            $("cfg-movimento").checked = c.movimento || sis; $("cfg-movimento").disabled = sis;
+            $("cfg-mov-info").textContent = sis ? "Já ativado pelas configurações do seu aparelho." : "Desliga transições e indicadores animados.";
+            $("cfg-avisos").value = c.avisos; $("cfg-aba").value = c.aba;
+            msg($("cfg-msg"), "");
+        }
+        $("lat-v-config").addEventListener("change", e => {
+            const t = e.target, k = t.dataset.chave; if (!k) return;
+            Config.set({[k]: t.type === "checkbox" ? t.checked : t.value});
+            msg($("cfg-msg"), "✓ Configuração aplicada.", true);
+        });
+        $("cfg-reset").addEventListener("click", () => { Config.reset(); carregarConfig(); msg($("cfg-msg"), "✓ Configurações restauradas.", true); });
+
+        /* Ajuda: busca (ignora acentos e maiúsculas) */
+        const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        $("ajuda-busca").addEventListener("input", () => {
+            const q = norm($("ajuda-busca").value.trim()); let n = 0;
+            document.querySelectorAll("#ajuda-lista details").forEach(d => {
+                const ok = !q || norm(d.textContent).includes(q);
+                d.hidden = !ok; if (ok) n++; d.open = !!q && ok;
+            });
+            document.querySelectorAll(".grupo-ajuda").forEach(g => g.hidden = !!q);
+            $("ajuda-vazio").hidden = n > 0;
+        });
+    })();
+
+    iniciar();
+</script>
+</body>
+</html>
