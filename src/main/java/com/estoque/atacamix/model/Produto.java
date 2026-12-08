@@ -1,6 +1,7 @@
 
 package com.estoque.atacamix.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -50,6 +51,7 @@ public class Produto {
     private Categoria categoria;
 
     // Relacionamento com Movimentacao.
+    @JsonIgnore
     @OneToMany(mappedBy = "produto")
     private List<Movimentacao> movimentacoes = new ArrayList<>();
 
