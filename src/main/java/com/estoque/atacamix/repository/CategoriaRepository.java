@@ -1,20 +1,13 @@
 package com.estoque.atacamix.repository;
 
 import com.estoque.atacamix.model.Categoria;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface CategoriaRepository {
+// Repositório Spring Data JPA: os métodos CRUD são gerados automaticamente.
+public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
 
-    void salvar(Categoria categoria);
-
-    List<Categoria> listar();
-
-    List<Categoria> listarAtivas();
-
-    Categoria buscarPorId(Long id);
-
-    void atualizar(Categoria categoria);
-
-    void remover(Long id);
+    // Categorias ativas (sem remoção lógica), em ordem alfabética.
+    List<Categoria> findByRemovidoEmIsNullOrderByNomeAsc();
 }

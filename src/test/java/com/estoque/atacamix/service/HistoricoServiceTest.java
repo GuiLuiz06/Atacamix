@@ -63,9 +63,9 @@ class HistoricoServiceTest {
         categoria.remover();
         data(categoria, "removidoEm", T0.plusMinutes(5));
 
-        when(categoriaRepository.listar()).thenReturn(List.of(categoria));
-        when(produtoRepository.listar()).thenReturn(List.of(produto));
-        when(movimentacaoRepository.listar()).thenReturn(List.of(entrada, saida));
+        when(categoriaRepository.findAll()).thenReturn(List.of(categoria));
+        when(produtoRepository.findAll()).thenReturn(List.of(produto));
+        when(movimentacaoRepository.findAllByOrderByIdDesc()).thenReturn(List.of(entrada, saida));
 
         List<EventoHistorico> eventos = service.listar();
 
@@ -86,9 +86,9 @@ class HistoricoServiceTest {
         Movimentacao entrada = new Movimentacao(produto, Movimentacao.Tipo.ENTRADA, 7);
         produto.remover();
 
-        when(categoriaRepository.listar()).thenReturn(List.of(categoria));
-        when(produtoRepository.listar()).thenReturn(List.of(produto));
-        when(movimentacaoRepository.listar()).thenReturn(List.of(entrada));
+        when(categoriaRepository.findAll()).thenReturn(List.of(categoria));
+        when(produtoRepository.findAll()).thenReturn(List.of(produto));
+        when(movimentacaoRepository.findAllByOrderByIdDesc()).thenReturn(List.of(entrada));
 
         EventoHistorico evento = service.listar().stream()
                 .filter(e -> e.tipo() == Tipo.ENTRADA)
@@ -104,9 +104,9 @@ class HistoricoServiceTest {
         Categoria categoria = new Categoria("Ativa");
         Produto produto = new Produto("Cabo", 5.0, 1, categoria);
 
-        when(categoriaRepository.listar()).thenReturn(List.of(categoria));
-        when(produtoRepository.listar()).thenReturn(List.of(produto));
-        when(movimentacaoRepository.listar()).thenReturn(List.of());
+        when(categoriaRepository.findAll()).thenReturn(List.of(categoria));
+        when(produtoRepository.findAll()).thenReturn(List.of(produto));
+        when(movimentacaoRepository.findAllByOrderByIdDesc()).thenReturn(List.of());
 
         List<EventoHistorico> eventos = service.listar();
 
@@ -123,9 +123,9 @@ class HistoricoServiceTest {
         data(categoria, "criadoEm", null); // linha gravada antes de existir o histórico
         data(produto, "criadoEm", null);
 
-        when(categoriaRepository.listar()).thenReturn(List.of(categoria));
-        when(produtoRepository.listar()).thenReturn(List.of(produto));
-        when(movimentacaoRepository.listar()).thenReturn(List.of());
+        when(categoriaRepository.findAll()).thenReturn(List.of(categoria));
+        when(produtoRepository.findAll()).thenReturn(List.of(produto));
+        when(movimentacaoRepository.findAllByOrderByIdDesc()).thenReturn(List.of());
 
         assertTrue(service.listar().isEmpty());
         assertFalse(categoria.isRemovido());

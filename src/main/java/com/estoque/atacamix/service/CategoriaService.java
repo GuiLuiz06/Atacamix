@@ -24,20 +24,25 @@ public class CategoriaService {
             throw new IllegalArgumentException("O nome da categoria é obrigatório.");
         }
         Categoria categoria = new Categoria(nome.trim());
-        repository.salvar(categoria);
+        repository.save(categoria);
         return categoria;
     }
 
     @Transactional(readOnly = true)
     public List<Categoria> listar() {
-        return repository.listarAtivas();
+        return repository.findByRemovidoEmIsNullOrderByNomeAsc();
     }
 
     @Transactional(readOnly = true)
     public Categoria buscarPorId(Long id) {
+        if (id == null) {
+            throw new RecursoNaoEncontradoException("Categoria não encontrada.");
+        }
+
         // Categoria removida (soft delete) conta como inexistente: 404.
-        Categoria categoria = repository.buscarPorId(id);
-        if (categoria == null || categoria.isRemovido()) {
+        Categoria categoria = repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada."));
+        if (categoria.isRemovido()) {
             throw new RecursoNaoEncontradoException("Categoria não encontrada.");
         }
         return categoria;
@@ -50,7 +55,7 @@ public class CategoriaService {
         }
         Categoria categoria = buscarPorId(id);
         categoria.atualizar(nome.trim());
-        repository.atualizar(categoria);
+        repository.save(categoria);
         return categoria;
     }
 
@@ -64,6 +69,6 @@ public class CategoriaService {
         }
 
         categoria.remover();
-        repository.atualizar(categoria);
+        repository.save(categoria);
     }
 }

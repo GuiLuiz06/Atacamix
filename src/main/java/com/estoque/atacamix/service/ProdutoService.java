@@ -28,7 +28,7 @@ public class ProdutoService {
         Categoria categoria = categoriaService.buscarPorId(categoriaId);
 
         Produto produto = new Produto(nome.trim(), preco, estoqueMinimo, categoria);
-        repository.salvar(produto); // INSERT; o id gerado pelo banco volta no objeto
+        repository.save(produto); // INSERT; o id gerado pelo banco volta no objeto
         return produto;
     }
 
@@ -39,13 +39,13 @@ public class ProdutoService {
         Produto produto = buscarPorId(id);
         Categoria categoria = categoriaService.buscarPorId(categoriaId);
         produto.atualizar(nome.trim(), preco, estoqueMinimo, categoria);
-        repository.atualizar(produto);
+        repository.save(produto);
         return produto;
     }
 
     @Transactional(readOnly = true)
     public List<Produto> listar() {
-        return repository.listarAtivos();
+        return repository.findByRemovidoEmIsNullOrderByNomeAsc();
     }
 
     // O filtro é feito pelo banco, na consulta do Repository.
@@ -56,9 +56,13 @@ public class ProdutoService {
 
     @Transactional(readOnly = true)
     public Produto buscarPorId(Long id) {
+        if (id == null) {
+            throw new RecursoNaoEncontradoException("Produto não encontrado.");
+        }
 
-        Produto produto = repository.buscarPorId(id);
-        if (produto == null || produto.isRemovido()) {
+        Produto produto = repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Produto não encontrado."));
+        if (produto.isRemovido()) {
             throw new RecursoNaoEncontradoException("Produto não encontrado.");
         }
         return produto;
@@ -69,7 +73,7 @@ public class ProdutoService {
         Produto produto = buscarPorId(id);
 
         produto.remover();
-        repository.atualizar(produto);
+        repository.save(produto);
     }
 
     private void validarDados(String nome, double preco, int estoqueMinimo) {

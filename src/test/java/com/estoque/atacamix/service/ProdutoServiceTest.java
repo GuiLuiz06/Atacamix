@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,7 +54,7 @@ class ProdutoServiceTest {
         assertEquals(categoria, produto.getCategoria());
         assertFalse(produto.isRemovido());
         assertNotNull(produto.getCriadoEm()); // a data de cadastro alimenta o Histórico
-        verify(repository).salvar(produto); // INSERT pelo Repository
+        verify(repository).save(produto); // INSERT pelo Repository
     }
 
     @Test
@@ -62,7 +63,7 @@ class ProdutoServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.cadastrar("Mouse", 0, 1, 1L));
         assertThrows(IllegalArgumentException.class, () -> service.cadastrar("Mouse", 10.0, -1, 1L));
 
-        verify(repository, never()).salvar(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -72,12 +73,12 @@ class ProdutoServiceTest {
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.cadastrar("Mouse", 10.0, 1, 99L));
 
-        verify(repository, never()).salvar(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
     void buscarPorIdInexistenteDeveLancarNaoEncontrado() {
-        when(repository.buscarPorId(5L)).thenReturn(null);
+        when(repository.findById(5L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(5L));
     }
@@ -86,43 +87,43 @@ class ProdutoServiceTest {
     void produtoRemovidoContaComoInexistente() {
         Produto produto = new Produto("Mouse", 10.0, 1, categoria);
         produto.remover();
-        when(repository.buscarPorId(1L)).thenReturn(produto);
+        when(repository.findById(1L)).thenReturn(Optional.of(produto));
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(1L));
         assertThrows(RecursoNaoEncontradoException.class, () -> service.remover(1L)); // não remove duas vezes
-        verify(repository, never()).atualizar(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
     void removerProdutoComMovimentacoesDeveSerSoftDelete() {
         Produto produto = new Produto("Mouse", 10.0, 1, categoria);
         new Movimentacao(produto, Movimentacao.Tipo.ENTRADA, 1); // o construtor vincula ao produto
-        when(repository.buscarPorId(1L)).thenReturn(produto);
+        when(repository.findById(1L)).thenReturn(Optional.of(produto));
 
         service.remover(1L);
 
         // produto com histórico PODE ser removido: a linha continua no banco, marcada como removida
         assertTrue(produto.isRemovido());
         assertNotNull(produto.getRemovidoEm());
-        verify(repository).atualizar(produto);
-        verify(repository, never()).remover(any()); // nenhum DELETE
+        verify(repository).save(produto);
+        verify(repository, never()).deleteById(any()); // nenhum DELETE
     }
 
     @Test
     void removerProdutoSemMovimentacoesTambemEhSoftDelete() {
         Produto produto = new Produto("Mouse", 10.0, 1, categoria);
-        when(repository.buscarPorId(1L)).thenReturn(produto);
+        when(repository.findById(1L)).thenReturn(Optional.of(produto));
 
         service.remover(1L);
 
         assertTrue(produto.isRemovido());
-        verify(repository).atualizar(produto);
-        verify(repository, never()).remover(any());
+        verify(repository).save(produto);
+        verify(repository, never()).deleteById(any());
     }
 
     @Test
     void removerProdutoInexistenteDeveLancarNaoEncontrado() {
-        when(repository.buscarPorId(7L)).thenReturn(null);
+        when(repository.findById(7L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.remover(7L));
     }
@@ -130,10 +131,10 @@ class ProdutoServiceTest {
     @Test
     void listarDeveTrazerSoProdutosAtivos() {
         Produto ativo = new Produto("Ativo", 10.0, 1, categoria);
-        when(repository.listarAtivos()).thenReturn(List.of(ativo));
+        when(repository.findByRemovidoEmIsNullOrderByNomeAsc()).thenReturn(List.of(ativo));
 
         assertEquals(List.of(ativo), service.listar());
-        verify(repository, never()).listar();
+        verify(repository, never()).findAll();
     }
 
     @Test
