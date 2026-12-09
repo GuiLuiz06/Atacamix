@@ -35,7 +35,7 @@ public class HistoricoService {
     public List<EventoHistorico> listar() {
         List<EventoHistorico> eventos = new ArrayList<>();
 
-        for (Categoria c : categoriaRepository.listar()) {
+        for (Categoria c : categoriaRepository.findAll()) {
             if (c.getCriadoEm() != null) {
                 eventos.add(new EventoHistorico(Tipo.CATEGORIA_CADASTRADA, c.getNome(), null, null,
                         c.isRemovido(), c.getCriadoEm()));
@@ -46,7 +46,7 @@ public class HistoricoService {
             }
         }
 
-        for (Produto p : produtoRepository.listar()) {
+        for (Produto p : produtoRepository.findAll()) {
             String detalhe = "Categoria: " + p.getCategoria().getNome();
             if (p.getCriadoEm() != null) {
                 eventos.add(new EventoHistorico(Tipo.PRODUTO_CADASTRADO, p.getNome(), detalhe, null,
@@ -58,7 +58,7 @@ public class HistoricoService {
             }
         }
 
-        for (Movimentacao m : movimentacaoRepository.listar()) {
+        for (Movimentacao m : movimentacaoRepository.findAllByOrderByIdDesc()) {
             Produto p = m.getProduto();
             Tipo tipo = m.getTipo() == Movimentacao.Tipo.ENTRADA ? Tipo.ENTRADA : Tipo.SAIDA;
             eventos.add(new EventoHistorico(tipo, p.getNome(), "Categoria: " + p.getCategoria().getNome(),
@@ -72,26 +72,26 @@ public class HistoricoService {
 
     @Transactional
     public void limpar() {
-        for (Movimentacao m : movimentacaoRepository.listar()) {
-            movimentacaoRepository.remover(m.getId());
+        for (Movimentacao m : movimentacaoRepository.findAll()) {
+            movimentacaoRepository.deleteById(m.getId());
         }
-        for (Produto p : produtoRepository.listar()) {
+        for (Produto p : produtoRepository.findAll()) {
             if (p.isRemovido()) {
-                produtoRepository.remover(p.getId());
+                produtoRepository.deleteById(p.getId());
             }
         }
-        for (Categoria c : categoriaRepository.listar()) {
+        for (Categoria c : categoriaRepository.findAll()) {
             if (c.isRemovido()) {
-                categoriaRepository.remover(c.getId());
+                categoriaRepository.deleteById(c.getId());
             }
         }
-        for (Produto p : produtoRepository.listar()) {
+        for (Produto p : produtoRepository.findAll()) {
             p.esquecerCriacao();
-            produtoRepository.atualizar(p); // UPDATE
+            produtoRepository.save(p); // UPDATE
         }
-        for (Categoria c : categoriaRepository.listar()) {
+        for (Categoria c : categoriaRepository.findAll()) {
             c.esquecerCriacao();
-            categoriaRepository.atualizar(c); // UPDATE
+            categoriaRepository.save(c); // UPDATE
         }
     }
 }

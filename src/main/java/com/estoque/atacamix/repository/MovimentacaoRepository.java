@@ -1,20 +1,13 @@
 package com.estoque.atacamix.repository;
 
 import com.estoque.atacamix.model.Movimentacao;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-// Contrato de acesso aos dados de Movimentacao (entidade de fluxo).
-public interface MovimentacaoRepository {
+// Repositório Spring Data JPA: os métodos CRUD são gerados automaticamente.
+public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long> {
 
-    void salvar(Movimentacao movimentacao);
-
-    List<Movimentacao> listar();
-
-    Movimentacao buscarPorId(Long id);
-
-    void atualizar(Movimentacao movimentacao);
-
-    void remover(Long id);
+    // Histórico mais recente primeiro.
+    List<Movimentacao> findAllByOrderByIdDesc();
 }
-

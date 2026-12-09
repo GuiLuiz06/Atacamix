@@ -49,8 +49,8 @@ class MovimentacaoServiceTest {
         assertEquals(10, produto.getEstoque());
         assertEquals(Movimentacao.Tipo.ENTRADA, mov.getTipo());
         assertEquals(10, mov.getQuantidade());
-        verify(produtoRepository).atualizar(produto); // o novo saldo foi enviado para o banco
-        verify(movimentacaoRepository).salvar(mov);
+        verify(produtoRepository).save(produto); // o novo saldo foi enviado para o banco
+        verify(movimentacaoRepository).save(mov);
     }
 
     @Test
@@ -72,8 +72,8 @@ class MovimentacaoServiceTest {
         assertThrows(IllegalStateException.class, () -> service.registrarSaida(1L, 6));
 
         assertEquals(5, produto.getEstoque()); // saldo não mudou
-        verify(produtoRepository, never()).atualizar(any());
-        verify(movimentacaoRepository, never()).salvar(any());
+        verify(produtoRepository, never()).save(any());
+        verify(movimentacaoRepository, never()).save(any());
     }
 
     @Test
@@ -81,7 +81,7 @@ class MovimentacaoServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.registrarEntrada(1L, 0));
         assertThrows(IllegalArgumentException.class, () -> service.registrarSaida(1L, -3));
 
-        verify(movimentacaoRepository, never()).salvar(any());
+        verify(movimentacaoRepository, never()).save(any());
     }
 
     @Test
@@ -91,6 +91,6 @@ class MovimentacaoServiceTest {
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.registrarEntrada(999L, 5));
 
-        verify(movimentacaoRepository, never()).salvar(any());
+        verify(movimentacaoRepository, never()).save(any());
     }
 }

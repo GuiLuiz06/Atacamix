@@ -47,14 +47,14 @@ public class MovimentacaoService {
 
     @Transactional(readOnly = true)
     public List<Movimentacao> listar() {
-        return repository.listar();
+        return repository.findAllByOrderByIdDesc();
     }
 
     // Regra: o novo saldo precisa ser gravado no banco, senão o estoque antigo voltaria.
     private Movimentacao gravar(Produto produto, Movimentacao.Tipo tipo, int quantidade) {
-        produtoRepository.atualizar(produto);
+        produtoRepository.save(produto);
         Movimentacao movimentacao = new Movimentacao(produto, tipo, quantidade);
-        repository.salvar(movimentacao);
+        repository.save(movimentacao);
         return movimentacao;
     }
 

@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,7 +44,7 @@ class CategoriaServiceTest {
         assertEquals("Eletrônicos", categoria.getNome());
         assertFalse(categoria.isRemovido());
         assertNotNull(categoria.getCriadoEm()); // a data de cadastro alimenta o Histórico
-        verify(repository).salvar(categoria); // INSERT pelo Repository
+        verify(repository).save(categoria); // INSERT pelo Repository
     }
 
     @Test
@@ -51,33 +52,33 @@ class CategoriaServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.cadastrar(null));
         assertThrows(IllegalArgumentException.class, () -> service.cadastrar("   "));
 
-        verify(repository, never()).salvar(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
     void naoDeveRemoverCategoriaQueAindaTemProdutosAtivos() {
         Categoria categoria = new Categoria("Eletrônicos");
         new Produto("Teclado", 100.0, 5, categoria); // o construtor vincula o produto à categoria
-        when(repository.buscarPorId(1L)).thenReturn(categoria);
+        when(repository.findById(1L)).thenReturn(Optional.of(categoria));
 
         assertThrows(IllegalStateException.class, () -> service.remover(1L));
 
         assertFalse(categoria.isRemovido());
-        verify(repository, never()).atualizar(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
     void removerCategoriaSemProdutosDeveSerSoftDelete() {
         Categoria categoria = new Categoria("Vazia");
-        when(repository.buscarPorId(1L)).thenReturn(categoria);
+        when(repository.findById(1L)).thenReturn(Optional.of(categoria));
 
         service.remover(1L);
 
         // a linha continua no banco: só foi marcada como removida (com a data da remoção)
         assertTrue(categoria.isRemovido());
         assertNotNull(categoria.getRemovidoEm());
-        verify(repository).atualizar(categoria);
-        verify(repository, never()).remover(any()); // nenhum DELETE
+        verify(repository).save(categoria);
+        verify(repository, never()).deleteById(any()); // nenhum DELETE
     }
 
     @Test
@@ -85,17 +86,17 @@ class CategoriaServiceTest {
         Categoria categoria = new Categoria("Periféricos");
         Produto produto = new Produto("Mouse", 10.0, 1, categoria);
         produto.remover(); // soft delete do produto: some das listas e não conta mais
-        when(repository.buscarPorId(1L)).thenReturn(categoria);
+        when(repository.findById(1L)).thenReturn(Optional.of(categoria));
 
         service.remover(1L);
 
         assertTrue(categoria.isRemovido());
-        verify(repository).atualizar(categoria);
+        verify(repository).save(categoria);
     }
 
     @Test
     void removerCategoriaInexistenteDeveLancarNaoEncontrado() {
-        when(repository.buscarPorId(9L)).thenReturn(null);
+        when(repository.findById(9L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.remover(9L));
     }
@@ -104,19 +105,19 @@ class CategoriaServiceTest {
     void categoriaRemovidaContaComoInexistente() {
         Categoria categoria = new Categoria("Antiga");
         categoria.remover();
-        when(repository.buscarPorId(1L)).thenReturn(categoria);
+        when(repository.findById(1L)).thenReturn(Optional.of(categoria));
 
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(1L));
         assertThrows(RecursoNaoEncontradoException.class, () -> service.remover(1L)); // não remove duas vezes
-        verify(repository, never()).atualizar(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
     void listarDeveTrazerSoCategoriasAtivas() {
         Categoria ativa = new Categoria("Ativa");
-        when(repository.listarAtivas()).thenReturn(List.of(ativa));
+        when(repository.findByRemovidoEmIsNullOrderByNomeAsc()).thenReturn(List.of(ativa));
 
         assertEquals(List.of(ativa), service.listar());
-        verify(repository, never()).listar();
+        verify(repository, never()).findAll();
     }
 }
